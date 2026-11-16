@@ -13,6 +13,11 @@ numpy==1.26.4
 scikit-learn==1.5.2
 joblib==1.4.2
 
+# Figuras do totem-sweep (matrizes de confusao e comparacoes). Opcional: sem
+# ele a varredura gera so JSON e Markdown. Fora do requirements-dev.txt de
+# proposito, para o CI de qualidade continuar sem dependencias graficas.
+matplotlib==3.9.2
+
 # NAO adicione opencv-python aqui. O mediapipe ja depende de
 # opencv-contrib-python, e as duas distribuicoes instalam o mesmo modulo 'cv2',
 # sobrescrevendo uma a outra de forma dependente da ordem de instalacao.
