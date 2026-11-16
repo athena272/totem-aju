@@ -17,18 +17,21 @@ from totem_aju.config import (
     DEFAULT_TRAIN_SEED,
     FEATURE_MEAN,
 )
-from totem_aju.ml.dataset import LoadedDataset, load_dataset
+from totem_aju.ml.dataset import LabeledSample, LoadedDataset, load_dataset
 from totem_aju.ml.features import samples_to_matrix
 from totem_aju.ml.metrics import (
     ClassificationScores,
     compute_confusion,
     compute_scores,
 )
-from totem_aju.ml.models import build_model
+from totem_aju.ml.models import ModelParams, build_model
 from totem_aju.ml.split import leave_one_signer_out
 from totem_aju.vocabulary import INDEX_TO_SIGN
 
 ProgressCallback = Callable[[str], None]
+
+#: Constroi um modelo novo (nao treinado) para cada fold.
+ModelFactory = Callable[[], Any]
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,6 +42,16 @@ class FoldResult:
     n_train: int
     n_test: int
     scores: ClassificationScores
+
+
+@dataclass(frozen=True, slots=True)
+class LosoEvaluation:
+    """Resultado da validacao leave-one-signer-out de um modelo."""
+
+    folds: tuple[FoldResult, ...]
+    aggregate: dict[str, float]
+    confusion: list[list[int]]
+    label_names: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,6 +67,7 @@ class TrainResult:
     confusion: list[list[int]]
     label_names: tuple[str, ...]
     output_dir: Path
+    hyperparameters: dict[str, int | None]
 
 
 def _noop_progress(_message: str) -> None:
@@ -86,6 +100,13 @@ def _make_run_dir(output_root: Path, model_name: str, features: str) -> Path:
     return run_dir
 
 
+def _format_hyperparameters(hyperparameters: dict[str, int | None]) -> str:
+    return ", ".join(
+        f"{key}={'auto' if value is None else value}"
+        for key, value in hyperparameters.items()
+    )
+
+
 def _write_report(result: TrainResult) -> None:
     lines = [
         f"# Relatorio de treino — {result.model_name} / {result.features}",
@@ -95,6 +116,7 @@ def _write_report(result: TrainResult) -> None:
         f"- Sinalizadores: **{len(result.dataset.signers)}**",
         f"- Split: leave-one-signer-out ({len(result.folds)} folds)",
         f"- Seed: `{result.seed}`",
+        f"- Hiperparametros: `{_format_hyperparameters(result.hyperparameters)}`",
         "",
         "## Agregado",
         "",
@@ -133,6 +155,7 @@ def _write_artifacts(result: TrainResult, model: Any) -> None:
         "model": result.model_name,
         "features": result.features,
         "seed": result.seed,
+        "hyperparameters": result.hyperparameters,
         "n_samples": result.dataset.n_samples,
         "n_signs": len(result.dataset.signs),
         "n_signers": len(result.dataset.signers),
@@ -170,36 +193,31 @@ def _write_artifacts(result: TrainResult, model: Any) -> None:
     _write_report(result)
 
 
-def run_training(
+def evaluate_loso(
+    samples: tuple[LabeledSample, ...],
     *,
-    data_root: Path | None = None,
-    model_name: str,
+    model_factory: ModelFactory,
     features: str = FEATURE_MEAN,
-    output_dir: Path | None = None,
-    seed: int = DEFAULT_TRAIN_SEED,
     progress: ProgressCallback | None = None,
-    dataset: LoadedDataset | None = None,
-) -> TrainResult:
-    """Executa LOSO, treina o modelo final e grava artefatos.
+) -> LosoEvaluation:
+    """Avalia um modelo com leave-one-signer-out, sem gravar nada em disco.
 
-    ``dataset`` pode ser injetado nos testes para evitar I/O real.
+    ``model_factory`` e chamada uma vez por fold, para que nenhum fold herde o
+    estado treinado de outro.
+
+    Raises:
+        InsufficientSignersError: se houver menos de dois sinalizadores.
     """
     report = progress or _noop_progress
-    report("Carregando dataset...")
-    loaded = dataset if dataset is not None else load_dataset(data_root)
-    report(
-        f"Dataset: {loaded.n_samples} amostras, "
-        f"{len(loaded.signs)} sinais, {len(loaded.signers)} sinalizadores."
-    )
 
     # Restringe labels presentes no dataset (testes usam subset do vocabulario).
-    present_labels = sorted({sample.label for sample in loaded.samples})
+    present_labels = sorted({sample.label for sample in samples})
     label_names = tuple(INDEX_TO_SIGN[i] for i in present_labels)
 
     folds: list[FoldResult] = []
     y_true_all: list[int] = []
     y_pred_all: list[int] = []
-    fold_list = list(leave_one_signer_out(loaded.samples))
+    fold_list = list(leave_one_signer_out(samples))
     n_folds = len(fold_list)
 
     for index, fold in enumerate(fold_list, start=1):
@@ -211,30 +229,70 @@ def run_training(
         x_test, y_test, _ = samples_to_matrix(fold.test, mode=features)
 
         report("Treinando...")
-        model = build_model(model_name, seed=seed)
+        model = model_factory()
         model.fit(x_train, y_train)
 
         report("Avaliando...")
         y_pred = model.predict(x_test)
-        scores = compute_scores(y_test, y_pred)
         folds.append(
             FoldResult(
                 held_out_signer=fold.held_out_signer,
                 n_train=len(fold.train),
                 n_test=len(fold.test),
-                scores=scores,
+                scores=compute_scores(y_test, y_pred),
             )
         )
         y_true_all.extend(int(value) for value in y_test)
         y_pred_all.extend(int(value) for value in y_pred)
 
     fold_results = tuple(folds)
-    aggregate = _aggregate_scores(fold_results)
     confusion = compute_confusion(
         np.asarray(y_true_all, dtype=np.int64),
         np.asarray(y_pred_all, dtype=np.int64),
         labels=present_labels,
     )
+    return LosoEvaluation(
+        folds=fold_results,
+        aggregate=_aggregate_scores(fold_results),
+        confusion=confusion.tolist(),
+        label_names=label_names,
+    )
+
+
+def run_training(
+    *,
+    data_root: Path | None = None,
+    model_name: str,
+    features: str = FEATURE_MEAN,
+    output_dir: Path | None = None,
+    seed: int = DEFAULT_TRAIN_SEED,
+    progress: ProgressCallback | None = None,
+    dataset: LoadedDataset | None = None,
+    params: ModelParams | None = None,
+) -> TrainResult:
+    """Executa LOSO, treina o modelo final e grava artefatos.
+
+    ``dataset`` pode ser injetado nos testes para evitar I/O real.
+    """
+    report = progress or _noop_progress
+    chosen = params or ModelParams()
+    report("Carregando dataset...")
+    loaded = dataset if dataset is not None else load_dataset(data_root)
+    report(
+        f"Dataset: {loaded.n_samples} amostras, "
+        f"{len(loaded.signs)} sinais, {len(loaded.signers)} sinalizadores."
+    )
+
+    def factory() -> Any:
+        return build_model(model_name, seed=seed, params=chosen)
+
+    evaluation = evaluate_loso(
+        loaded.samples,
+        model_factory=factory,
+        features=features,
+        progress=report,
+    )
+    aggregate = evaluation.aggregate
 
     output_root = Path(output_dir) if output_dir is not None else DEFAULT_MODELS_ROOT
     run_dir = _make_run_dir(output_root, model_name, features)
@@ -242,7 +300,7 @@ def run_training(
 
     report("Treinando modelo final em todas as amostras...")
     x_all, y_all, _ = samples_to_matrix(loaded.samples, mode=features)
-    final_model = build_model(model_name, seed=seed)
+    final_model = factory()
     final_model.fit(x_all, y_all)
 
     result = TrainResult(
@@ -250,11 +308,12 @@ def run_training(
         features=features,
         seed=seed,
         dataset=loaded,
-        folds=fold_results,
+        folds=evaluation.folds,
         aggregate=aggregate,
-        confusion=confusion.tolist(),
-        label_names=label_names,
+        confusion=evaluation.confusion,
+        label_names=evaluation.label_names,
         output_dir=run_dir,
+        hyperparameters=chosen.for_model(model_name),
     )
     _write_artifacts(result, final_model)
     report(
