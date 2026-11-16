@@ -13,12 +13,22 @@ features; e uma referencia, nao um concorrente justo dos modelos supervisionados
 
 from __future__ import annotations
 
+import warnings
 from collections import Counter
 
 import numpy as np
 from numpy.typing import NDArray
 from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.cluster import KMeans
+
+# No Windows, o joblib tenta contar os nucleos fisicos chamando um programa
+# externo e, quando falha, avisa com "[WinError 2]" no meio do progresso. O
+# aviso e inofensivo (ele usa os nucleos logicos); so este e silenciado.
+warnings.filterwarnings(
+    "ignore",
+    message="Could not find the number of physical cores",
+    category=UserWarning,
+)
 
 
 class KMeansMajorityClassifier(ClassifierMixin, BaseEstimator):
