@@ -121,3 +121,10 @@ jobs:
 
       - name: Verificar entrypoint do menu por dedos
         run: totem-menu --help
+
+      # Varredura completa (com figuras) sobre o dataset sintetico: exercita o
+      # matplotlib, que o job de qualidade nao instala.
+      - name: Verificar varredura de hiperparametros
+        run: |
+          python scripts/gerar_dataset_sintetico.py --root /tmp/sintetico --repetitions 2
+          totem-sweep --data-root /tmp/sintetico --output-dir /tmp/modelos --knn-k 1,3 --rf-trees 10 --kmeans-k 26
