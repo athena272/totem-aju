@@ -16,6 +16,7 @@ license = { file = "LICENSE" }
 totem-capture = "totem_aju.cli.capture:main"
 totem-menu = "totem_aju.cli.menu:main"
 totem-train = "totem_aju.cli.train:main"
+totem-sweep = "totem_aju.cli.sweep:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

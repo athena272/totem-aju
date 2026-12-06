@@ -72,10 +72,16 @@ Isso não é preciosismo arquitetural; resolve três problemas concretos:
 | `ml/dataset.py` | Carregar manifest + `.npy` e validar shape | Sklearn, modelos |
 | `ml/features.py` | Média temporal ou flatten da sequência | Disco, modelos |
 | `ml/split.py` | Leave-one-signer-out | Features, sklearn |
-| `ml/models.py` | Factory K-NN / Random Forest | Dataset, métricas |
+| `ml/models.py` | Factory K-NN / Random Forest / K-Means e hiperparâmetros | Dataset, métricas |
+| `ml/kmeans.py` | K-Means como classificador (voto majoritário por cluster) | Dataset, LOSO |
 | `ml/metrics.py` | Accuracy, P/R/F1 macro, matriz de confusão | Disco, CLI |
-| `ml/train.py` | Orquestrar LOSO, agregar e gravar artefatos | MediaPipe, preview |
+| `ml/train.py` | Avaliação LOSO reutilizável; treino final e artefatos | MediaPipe, preview |
+| `ml/experiments.py` | Varrer hiperparâmetros e escrever o relatório comparativo | Matplotlib (delegado a `plots.py`) |
+| `ml/plots.py` | Figuras PNG da varredura (import preguiçoso do matplotlib) | Regras de LOSO |
+| `ml/signers.py` | Atributos dos sinalizadores e agrupamento para viés | Modelos, disco de amostras |
+| `data/synthetic.py` | Dataset sintético de desenvolvimento | Modelos, métricas |
 | `cli/train.py` | Interação do operador no treino baseline | Regras de split |
+| `cli/sweep.py` | Interação do operador na varredura | Regras de split e relatório |
 
 ## Menu por dedos
 
@@ -192,11 +198,14 @@ em `requirements.txt`, ambiente virtual em `.venv`.
 | até 03/09 | Checkpoint: equipe, tema e justificativa definidos |
 | setembro | Coleta do dataset e pipeline de extração de landmarks |
 | outubro | Treino e avaliação do classificador; integração do VLibras |
-| início de novembro | Baseline sklearn (LOSO) + Check-in 3; depois quiosque e testes com usuários |
+| início de novembro | Baseline sklearn (LOSO) + Check-in 3 |
+| meados de novembro | Experimentos de hiperparâmetros, coleta real e análise de viés |
 | 23–25/11 | Apresentação final e artigo |
 
 ## Fora do escopo desta fase
 
-Treino do classificador, back-end FastAPI, integração do VLibras e front-end de
-quiosque. A fundação e a coleta vêm primeiro porque **dado é o caminho crítico**:
-sem amostras gravadas, nenhuma das etapas seguintes pode começar.
+Classificador temporal (GRU/CNN 1D), ligação do classificador ao preview,
+back-end FastAPI e quiosque físico. O baseline, os experimentos e o VLibras já
+existem; o que limita os próximos passos é **dado real**: sem amostras de
+sinalizadores reais, as métricas valem só para o método
+([protocolo de coleta](protocolo-coleta.md)).

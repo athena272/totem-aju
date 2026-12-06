@@ -28,6 +28,9 @@ htmlcov/
 # casaria com qualquer diretorio chamado 'data' em qualquer profundidade, e
 # excluiria o pacote de codigo src/totem_aju/data/.
 /data/
+
+# Dataset sintetico de desenvolvimento (scripts/gerar_dataset_sintetico.py).
+/data_sintetico/
 *.npy
 *.npz
 *.mp4

@@ -82,6 +82,18 @@ class InsufficientSignersError(TotemAjuError):
         )
 
 
+class InvalidSignersFileError(TotemAjuError):
+    """O CSV de atributos dos sinalizadores nao tem a coluna obrigatoria."""
+
+    def __init__(self, path: str, column: str) -> None:
+        self.path = path
+        self.column = column
+        super().__init__(
+            f"O arquivo '{path}' precisa de uma coluna '{column}' no cabecalho, "
+            "com o mesmo identificador usado em --signer na coleta."
+        )
+
+
 class InvalidSampleShapeError(TotemAjuError):
     """Um arquivo .npy nao tem o shape esperado pelo classificador."""
 

@@ -51,6 +51,7 @@ pesquisa aberto). Ver [`docs/vocabulario-sinais.md`](docs/vocabulario-sinais.md)
 | [`docs/arquitetura.md`](docs/arquitetura.md) | Camadas, responsabilidades e cronograma |
 | [`docs/vocabulario-sinais.md`](docs/vocabulario-sinais.md) | Os 26 sinais e as regras de coleta |
 | [`docs/terminologia-e-etica.md`](docs/terminologia-e-etica.md) | Terminologia correta, riscos éticos e diretrizes CAPES/MEC |
+| [`docs/protocolo-coleta.md`](docs/protocolo-coleta.md) | Passo a passo da gravação com sinalizadores reais e atributos para a análise de viés |
 
 ## Requisitos
 
@@ -173,8 +174,9 @@ inteiro no teste, para a acurácia não inflar por vazamento de pessoa.
 totem-train --model all --features mean
 ```
 
-Opções úteis: `--model knn` ou `random_forest`, `--features flatten`,
-`--data-root data`, `--output-dir models`, `--seed 42`.
+Opções úteis: `--model knn`, `random_forest` ou `kmeans`, `--features flatten`,
+`--data-root data`, `--output-dir models`, `--seed 42`, e os hiperparâmetros
+`--knn-k 7`, `--rf-trees 100`, `--kmeans-k 52`.
 
 O comando imprime o progresso (carregando, fold a fold, salvando) e grava em
 `models/<run_id>/`:
@@ -185,6 +187,56 @@ O comando imprime o progresso (carregando, fold a fold, salvando) e grava em
 | `confusion_matrix.json` | Matriz de confusão somada dos folds |
 | `model.joblib` | Modelo final treinado em todas as amostras |
 | `report.md` | Resumo em Markdown para a apresentação |
+
+## Experimentos com hiperparâmetros
+
+O `totem-sweep` compara, com o mesmo leave-one-signer-out, o **K** do K-NN, o
+**número de árvores** do Random Forest e o **número de clusters** do K-Means:
+
+```powershell
+totem-sweep
+totem-sweep --knn-k 1,3,5,9 --rf-trees 10,100,300 --kmeans-k 26,52
+totem-sweep --models knn,random_forest --features flatten
+```
+
+Grava em `models/sweeps/<data>_<features>/`:
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `summary.md` | Tabela comparativa, desempenho por sinalizador (viés), pares mais confundidos e as matrizes das melhores configurações |
+| `summary.json` | Os mesmos números, por fold |
+| `comparacao.png` | Accuracy por valor do hiperparâmetro, um painel por modelo |
+| `matrizes_melhores.png` | Matrizes de confusão da melhor configuração de cada modelo, lado a lado |
+| `vies_por_sinalizador.png` | Accuracy de cada sinalizador deixado de fora |
+| `<config>/confusion_matrix.{json,png}` | Matriz de cada configuração |
+
+O K-Means não é supervisionado: cada cluster recebe o sinal mais frequente
+entre as amostras de treino dele, só para dar uma matriz comparável. Ele serve
+de referência (o quanto os sinais se separam sozinhos), não como concorrente.
+
+As figuras precisam do `matplotlib` (está no `requirements.txt`); sem ele, ou
+com `--no-plots`, saem só o JSON e o Markdown.
+
+### Análise de viés
+
+Se existir `data/signers.csv` (ou `--signers-file`), o relatório agrupa a
+accuracy por atributo dos sinalizadores (mão dominante, experiência em Libras,
+iluminação...). Formato e cuidados em
+[`docs/protocolo-coleta.md`](docs/protocolo-coleta.md).
+
+### Dataset sintético de desenvolvimento
+
+Para rodar treino e experimentos sem ter gravado nada:
+
+```powershell
+python scripts/gerar_dataset_sintetico.py     # cria data_sintetico/ (fora do git)
+totem-sweep --data-root data_sintetico
+```
+
+São 832 amostras (26 sinais × 4 sinalizadores fictícios × 8 repetições), com
+pares de sinais parecidos e um sinalizador gravado em condição pior, para a
+matriz de confusão e a análise de viés terem o que mostrar. **Não é Libras**:
+os números validam o método, não o reconhecimento.
 
 ## Desenvolvimento
 
@@ -264,17 +316,23 @@ src/totem_aju/
   data/
     manifest.py               índice das amostras em JSON Lines
     recorder.py               orquestra captura → disco
+    synthetic.py              dataset sintético de desenvolvimento
   ml/
     dataset.py                carrega manifest + .npy
     features.py               média temporal ou flatten
     split.py                  leave-one-signer-out
-    models.py                 factory K-NN / Random Forest
+    models.py                 factory K-NN / Random Forest / K-Means + hiperparâmetros
+    kmeans.py                 K-Means com rótulo por voto majoritário
     metrics.py                accuracy, P/R/F1, matriz de confusão
-    train.py                  orquestra LOSO e grava artefatos
+    train.py                  avaliação LOSO reutilizável e treino com artefatos
+    experiments.py            varredura de hiperparâmetros e relatório comparativo
+    plots.py                  figuras PNG (matplotlib, import preguiçoso)
+    signers.py                atributos dos sinalizadores para a análise de viés
   cli/
     capture.py                interface de coleta
     menu.py                   totem-menu: webcam + janela do menu por dedos
     train.py                  totem-train: baseline + métricas
+    sweep.py                  totem-sweep: comparação de hiperparâmetros
 preview/
   index.html                  tela apresentável do totem
   styles.css / app.js         interface e interação
@@ -285,6 +343,7 @@ scripts/
   smoke_mediapipe.py          verificação do ambiente completo (fora da suíte)
   demo_gestos.py              demonstração das heurísticas de gestos
   camera_base.py              abre a webcam numa janela (teste rápido)
+  gerar_dataset_sintetico.py  dataset de desenvolvimento em data_sintetico/
 ```
 
 O MediaPipe e o OpenCV ficam atrás de `Protocol`, com import preguiçoso nas
@@ -297,11 +356,14 @@ sintéticos e trabalhar no projeto sem ter a captura configurada. Detalhes em
 Concluído: fundação do projeto, pipeline de extração e normalização de landmarks,
 coleta de dados com indexação, suite de testes, CI, **preview apresentável**
 com base curada + VLibras + menu por dedos, e **treino baseline** (K-NN /
-Random Forest) com métricas leave-one-signer-out.
+Random Forest) com métricas leave-one-signer-out, e **experimentos de
+hiperparâmetros** (K do K-NN, árvores do Random Forest, K-Means) com análise
+por sinalizador.
 
-Próximas etapas: enriquecer a coleta com sinalizadores reais, ligar o
-classificador ao preview, explorar um modelo temporal (GRU/CNN 1D) e validar
-com usuários surdos ou intérpretes.
+Próximas etapas: coletar com sinalizadores reais
+([protocolo](docs/protocolo-coleta.md)), ligar o classificador ao preview,
+explorar um modelo temporal (GRU/CNN 1D) e validar com usuários surdos ou
+intérpretes.
 
 ## Licença
 
