@@ -31,7 +31,7 @@ A feature já está na `main` (PR #6 mergeado). Antes de gravar, confirme que es
 
 ### 2. Resultado completo já pronto
 
-Já existe uma varredura completa feita neste computador, na pasta `models\sweeps\20261206T214802Z_mean`. Ela leva cerca de 2 minutos para rodar, longa demais para gravar ao vivo. Se quiser refazer, rode `totem-sweep` e anote o nome da pasta nova (a mais recente em `models\sweeps`).
+Já existe uma varredura completa feita neste computador, na pasta `models\sweeps\20261116T034603Z_mean`. Ela tem todas as configurações (K-NN com K = 1, 3, 5, 7, 11 e 15; Random Forest com 10, 50, 100, 200 e 500 árvores; K-Means com 26, 52 e 104 clusters). Leva cerca de 1 minuto para rodar, então não vale a pena fazer ao vivo. Se quiser refazer, rode `totem-sweep` e anote o nome da pasta nova (a mais recente em `models\sweeps`), mas os números da fala precisam ser os dela.
 
 Para abrir a pasta mais recente sem procurar:
 
@@ -104,8 +104,8 @@ Dicas: abaixe a mão entre um gesto e outro. Para repetir o mesmo número, tamb�
 
 ```powershell
 Clear-Host
-Get-Content data\manifest.jsonl -TotalCount 2
-(Get-Content data\manifest.jsonl).Count
+Get-Content data_sintetico\manifest.jsonl -TotalCount 2
+(Get-Content data_sintetico\manifest.jsonl).Count
 ```
 
 O primeiro mostra duas amostras. O segundo deve mostrar **832**.
@@ -122,7 +122,7 @@ O primeiro mostra duas amostras. O segundo deve mostrar **832**.
 
 ```powershell
 Clear-Host
-totem-sweep --data-root data --output-dir models\demo --knn-k 1,5,15 --rf-trees 10,50 --kmeans-k 26,104
+totem-sweep --data-root data_sintetico --output-dir models\demo --knn-k 1,5,15 --rf-trees 10,50 --kmeans-k 26,104
 ```
 
 Leva cerca de 30 segundos. O terminal mostra uma linha por configuração, com a acurácia.
@@ -138,7 +138,7 @@ Leva cerca de 30 segundos. O terminal mostra uma linha por configuração, com a
 **Na tela:** abra a figura da varredura completa (a que já estava pronta):
 
 ```powershell
-Invoke-Item models\sweeps\20261206T214802Z_mean\comparacao.png
+Invoke-Item models\sweeps\20261116T034603Z_mean\comparacao.png
 ```
 
 Se você refez a varredura completa, troque o nome da pasta pelo da sua.
@@ -147,20 +147,20 @@ Se você refez a varredura completa, troque o nome da pasta pelo da sua.
 
 **Fale:**
 
-> Este gráfico mostra a acurácia em cada configuração. No K-NN, com K igual a 1, a acurácia é 93%. Com K igual a 15, sobe para 99,3%. Mais vizinhos votando deixam o modelo mais estável. No Random Forest, com 10 árvores a acurácia é 92%. Com 50 árvores ou mais, chega a 100%, e a partir daí não melhora. Dá para usar 50 árvores e ganhar tempo, porque 500 árvores demoram uns 60 segundos e dão o mesmo resultado. No K-Means, com 26 clusters, que é o número de sinais, a acurácia é só 59%. Com 52, vai a 82%. Com 104, chega a 100%. Mas isso não significa que o K-Means seja bom. Com 104 clusters, ele tem espaço para decorar cada sinal de cada pessoa. O K-Means não sabe o nome dos sinais, e nós damos o nome pelo voto das amostras de treino. Ele é uma referência, não é o nosso classificador.
+> Este gráfico mostra a acurácia em cada configuração. No K-NN, com K igual a 1, a acurácia é 94,8%. Com K igual a 15, sobe para 97,8%, e o melhor ponto é K igual a 11, com 98,1%. Mais vizinhos votando deixam o modelo mais estável. No Random Forest, com 10 árvores a acurácia é 86,8%. Com 50 árvores, 92,7%. Com 200, chega a 96,9%. Com 500 não melhora: continua em 96,9%, mas demora mais que o dobro, 21,6 segundos contra 8,5. Por isso, 200 árvores é o ponto de equilíbrio. No K-Means, com 26 clusters, que é o número de sinais, a acurácia é 77,3%. Com 104 clusters, sobe para 90,1%. Mas isso não significa que o K-Means seja bom. Com 104 clusters, ele tem espaço para decorar cada sinal de cada pessoa. O K-Means não sabe o nome dos sinais, e nós damos o nome pelo voto das amostras de treino. Ele é uma referência, não é o nosso classificador.
 
 ## Bloco 6. Matriz de confusão e viés (4:15 a 5:00)
 
 **Na tela:** abra a matriz e a figura de viés:
 
 ```powershell
-Invoke-Item models\sweeps\20261206T214802Z_mean\matrizes_melhores.png
-Invoke-Item models\sweeps\20261206T214802Z_mean\vies_por_sinalizador.png
+Invoke-Item models\sweeps\20261116T034603Z_mean\matrizes_melhores.png
+Invoke-Item models\sweeps\20261116T034603Z_mean\vies_por_sinalizador.png
 ```
 
 **Fale:**
 
-> Esta é a matriz de confusão das melhores configurações. Cada linha é o sinal verdadeiro e cada coluna é o que o modelo previu. O que importa é fora da diagonal, onde estão os erros. Nos testes com parâmetros piores, como K igual a 1, os erros se espalham, e vários caem em ônibus. Como os dados são sintéticos, isso reflete a forma como foram gerados, e não a semelhança entre os sinais. Esta outra figura mostra a acurácia de cada pessoa quando ela fica de fora do treino. O Diego foi simulado, de propósito, com gravação pior: mais ruído e mais quadros sem mão. Por isso ele é o mais difícil para o K-NN, com 97%. A figura mostra como a análise enxerga esse efeito. Se um modelo vai bem com uns e mal com outros, isso é viés. Com pessoas reais, a mesma análise poderia comparar por mão dominante, experiência em Libras e iluminação.
+> Esta é a matriz de confusão das melhores configurações. Cada linha é o sinal verdadeiro e cada coluna é o que o modelo previu. O que importa é fora da diagonal, onde estão os erros. No K-NN com K igual a 1, o erro mais comum é "praia" previsto como "orla", 13 vezes. Com K igual a 11, cai para 6. No Random Forest com 200 árvores, o erro mais comum é "onde" confundido com "como chegar", 7 vezes, e o contrário, 5 vezes. Como os dados são sintéticos, esses pares parecidos foram criados de propósito. Os erros mostram isso, e não a semelhança entre sinais reais de Libras. Esta outra figura mostra a acurácia de cada pessoa quando ela fica de fora do treino. Com K-NN, com K igual a 11, a alice fica com 99,5% e o Diego com 96,2%, o mais baixo. O Diego foi simulado, de propósito, com gravação pior: mais ruído e iluminação fraca. A diferença entre o melhor e o pior sinalizador é de 3,4 pontos no K-NN e de 6,7 pontos no Random Forest com 200 árvores. Se um modelo vai bem com uns e mal com outros, isso é viés. Com só quatro sinalizadores, esse dado é indicativo, não prova. Com pessoas reais, a mesma análise poderia comparar por mão dominante, experiência em Libras e iluminação.
 
 Se você não tiver certeza de uma afirmação, não improvise: abra o `summary.md` da pasta e leia a tabela "Pares mais confundidos". Os números que você diz precisam estar nele.
 
@@ -190,10 +190,10 @@ Se você não tiver certeza de uma afirmação, não improvise: abra o `summary.
 .\.venv\Scripts\Activate.ps1
 cd preview; python -m http.server 8080          # terminal A
 totem-menu                                      # terminal B
-Get-Content data\manifest.jsonl -TotalCount 2
-(Get-Content data\manifest.jsonl).Count
-totem-sweep --data-root data --output-dir models\demo --knn-k 1,5,15 --rf-trees 10,50 --kmeans-k 26,104
-Invoke-Item models\sweeps\20261206T214802Z_mean\comparacao.png
-Invoke-Item models\sweeps\20261206T214802Z_mean\matrizes_melhores.png
-Invoke-Item models\sweeps\20261206T214802Z_mean\vies_por_sinalizador.png
+Get-Content data_sintetico\manifest.jsonl -TotalCount 2
+(Get-Content data_sintetico\manifest.jsonl).Count
+totem-sweep --data-root data_sintetico --output-dir models\demo --knn-k 1,5,15 --rf-trees 10,50 --kmeans-k 26,104
+Invoke-Item models\sweeps\20261116T034603Z_mean\comparacao.png
+Invoke-Item models\sweeps\20261116T034603Z_mean\matrizes_melhores.png
+Invoke-Item models\sweeps\20261116T034603Z_mean\vies_por_sinalizador.png
 ```
