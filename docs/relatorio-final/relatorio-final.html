@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Totem Aju: reconhecimento de sinais de Libras por visão computacional para um totem de turismo acessível em Aracaju</title>
+<style>
+  /* Aproximação do formato SBC: A4, Times 12 pt, uma coluna, margens 3,5/3/2,5/3 cm.
+     Para submissão a um evento, use o modelo oficial (sbc-template.sty). */
+  @page { size: A4; margin: 3.5cm 3cm 2.5cm 3cm; }
+
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  body {
+    font-family: "Times New Roman", Times, serif;
+    font-size: 12pt;
+    line-height: 1.2;
+    color: #000;
+    margin: 0;
+    counter-reset: h2 fig tab;
+  }
+
+  p { margin: 0 0 6pt; text-align: justify; text-indent: 1.27cm; hyphens: auto; }
+  p.noindent { text-indent: 0; }
+  ul, ol { margin: 0 0 6pt; padding-left: 1.27cm; text-align: justify; }
+  li { margin-bottom: 2pt; }
+  code { font-family: "Courier New", monospace; font-size: 10.5pt; }
+  a { color: #000; text-decoration: none; }
+
+  /* ---------- cabeçalho do artigo ---------- */
+  .title {
+    font-size: 16pt;
+    font-weight: bold;
+    text-align: center;
+    margin: 0 0 14pt;
+    line-height: 1.2;
+  }
+  .authors { text-align: center; font-weight: bold; margin: 0 0 6pt; }
+  .affil { text-align: center; font-style: italic; margin: 0 0 4pt; font-size: 11pt; }
+  .emails { text-align: center; font-family: "Courier New", monospace; font-size: 10.5pt; margin: 0 0 16pt; }
+
+  .abstract {
+    margin: 0 0.8cm 14pt 0.8cm;
+    font-size: 11pt;
+    text-align: justify;
+  }
+  .abstract p { text-indent: 0; font-size: 11pt; }
+  .abstract .label { font-weight: bold; font-style: normal; }
+
+  /* ---------- títulos ---------- */
+  h2 {
+    font-size: 13pt;
+    font-weight: bold;
+    margin: 14pt 0 6pt;
+    counter-increment: h2;
+    counter-reset: h3;
+    break-after: avoid;
+  }
+  h2::before { content: counter(h2) ". "; }
+  h2.unnumbered { counter-increment: none; }
+  h2.unnumbered::before { content: none; }
+  h3 {
+    font-size: 12pt;
+    font-weight: bold;
+    margin: 10pt 0 4pt;
+    counter-increment: h3;
+    break-after: avoid;
+  }
+  h3::before { content: counter(h2) "." counter(h3) ". "; }
+
+  /* ---------- figuras e tabelas (legenda em 10 pt) ---------- */
+  figure { margin: 8pt 0 10pt; text-align: center; break-inside: avoid; }
+  figure img { max-width: 100%; height: auto; }
+  figure.pair img { max-width: 48%; vertical-align: top; }
+  figcaption, caption {
+    font-size: 10pt;
+    font-weight: bold;
+    text-align: center;
+    margin-top: 4pt;
+  }
+  figcaption::before { counter-increment: fig; content: "Figura " counter(fig) ". "; }
+  caption { caption-side: top; margin: 0 0 4pt; }
+  caption::before { counter-increment: tab; content: "Tabela " counter(tab) ". "; }
+
+  table {
+    border-collapse: collapse;
+    margin: 6pt auto 10pt;
+    font-size: 10pt;
+    break-inside: avoid;
+  }
+  table.wide { width: 100%; }
+  th, td { padding: 2pt 6pt; text-align: left; vertical-align: top; }
+  thead th, tr.head th { border-top: 1.2pt solid #000; border-bottom: 0.8pt solid #000; }
+  tbody tr:last-child td, tr:last-child td { border-bottom: 1.2pt solid #000; }
+  td.num, th.num { text-align: right; }
+
+  .flow {
+    display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+    gap: 4pt; font-size: 10pt; margin: 4pt 0;
+  }
+  .flow span.box { border: 0.8pt solid #000; padding: 3pt 6pt; }
+  .flow span.arrow { font-size: 12pt; }
+
+  .refs { padding-left: 0; list-style: none; text-align: left; }
+  .refs li { margin-bottom: 6pt; }
+</style>
+</head>
+<body>
+
+<!-- ======================= CABEÇALHO ======================= -->
+<div class="title">Totem Aju: reconhecimento de sinais de Libras por visão computacional para um totem de turismo acessível em Aracaju</div>
+
+<div class="authors">Breno Murilo Alexandre Reis Santos, Guilherme Rosário Alves, James Pereira Matos, João Filipe de Araujo Santos Rezende, Manoel Victor Lima Monteiro</div>
+<div class="affil">Departamento de Computação – Universidade Federal de Sergipe (UFS)<br>São Cristóvão – SE – Brasil</div>
+<div class="emails">brenomurilo2099@gmail.com · guilhermera272@gmail.com · jamespereiramatos23@gmail.com · joaofilipe3107@gmail.com · manoell2002@gmail.com</div>
+
+<div class="abstract">
+  <p><span class="label"><em>Abstract.</em></span> <em>Deaf tourists visiting Aracaju have no way of getting basic tourist information in their own language. This paper presents Totem Aju, an interactive kiosk that recognizes isolated signs of Brazilian Sign Language (Libras) from a webcam and answers in text and through the VLibras avatar. The pipeline extracts MediaPipe landmarks, normalizes them geometrically and classifies 32-frame windows over a closed vocabulary of 26 tourism signs. We compare K-NN, Random Forest and K-Means under leave-one-signer-out evaluation, varying their hyperparameters, and analyze accuracy, confusion matrices and per-signer bias. On a synthetic development dataset (832 samples, 4 simulated signers) the best configurations reach 98.1% (K-NN, K=11) and 96.9% (Random Forest, 200 trees) accuracy. These results validate the method but do not measure real Libras recognition.</em></p>
+</div>
+
+<div class="abstract">
+  <p><span class="label"><em>Resumo.</em></span> Turistas surdos que visitam Aracaju não têm como obter informações turísticas básicas em sua própria língua. Este artigo apresenta o Totem Aju, um totem interativo que reconhece sinais isolados da Língua Brasileira de Sinais (Libras) a partir de uma webcam e responde em texto e pelo avatar do VLibras. O <em>pipeline</em> extrai <em>landmarks</em> do MediaPipe, normaliza-os geometricamente e classifica janelas de 32 quadros sobre um vocabulário fechado de 26 sinais do domínio turístico. Comparamos K-NN, Random Forest e K-Means com avaliação <em>leave-one-signer-out</em>, variando seus hiperparâmetros, e analisamos a acurácia, as matrizes de confusão e o viés por sinalizador. Em um conjunto de desenvolvimento sintético (832 amostras, 4 sinalizadores simulados), as melhores configurações atingem 98,1% (K-NN, K=11) e 96,9% (Random Forest, 200 árvores) de acurácia. Esses resultados validam o método, mas não medem o reconhecimento real de Libras.</p>
+</div>
+
+<!-- ======================= 1 ======================= -->
+<h2>Introdução</h2>
+
+<p>Pessoas surdas que visitam Aracaju não têm como obter informação turística básica, como onde fica um banheiro, como chegar à Orla de Atalaia ou qual ônibus tomar, em sua própria língua. A acessibilidade comunicacional em espaços públicos é obrigação prevista na Lei nº 10.436/2002 (Lei de Libras) [1], no Decreto nº 5.626/2005 [2] e na Lei Brasileira de Inclusão (Lei nº 13.146/2015) [3].</p>
+
+<p>O Totem Aju é um totem interativo, composto por monitor sensível ao toque, webcam e computador, que atende os dois sentidos da comunicação: o reconhecimento de sinais em Libras por visão computacional, que é a contribuição técnica deste trabalho, e a tradução da resposta para Libras pelo VLibras [6], exibida em um avatar 3D junto com o texto em português.</p>
+
+<p>O recorte do problema é deliberado. Libras é uma língua com gramática própria, e não uma versão gestual do português; por isso este trabalho usa "pessoa surda" e "língua de sinais". Um sinal combina configuração de mão, localização, movimento e orientação, além de expressões não manuais, que o sistema atual não captura. Por esse motivo, o trabalho adota um <strong>vocabulário fechado de 26 sinais</strong> do domínio turístico, em vez de Libras contínua e irrestrita, que é um problema de pesquisa em aberto.</p>
+
+<h3>Trabalhos relacionados</h3>
+
+<p>Duas bases públicas de sinais isolados de Libras são referências na área. O MINDS-Libras [7] reúne 1.200 amostras de 20 sinais, gravadas por 12 pessoas com 5 repetições cada, em um sensor RGB-D e em uma câmera RGB. Os autores obtiveram 93,3% de acurácia média com redes convolucionais 2D e 3D. O V-Librasil [8] tem 1.364 termos sinalizados por 3 pessoas (4.089 sinais), gravados em fundo <em>chroma key</em>.</p>
+
+<p>Sobre essas bases e sobre <em>landmarks</em> do MediaPipe, há trabalhos recentes com redes recorrentes. Prestes [14] usou o MediaPipe Holistic e uma LSTM sobre o V-Librasil e obteve 82,77% de acurácia média. Castro e Calais [15] extraíram 126 atributos por quadro (duas mãos) com o MediaPipe Hands e treinaram uma BiLSTM com atenção, com 98,67% de acurácia em 55 sinais e integração a uma aplicação web em tempo real. Barreto [16] comparou uma BiLSTM e um Transformer sobre o MINDS-Libras e o V-Librasil, e observou que a generalização entre bases é limitada: modelos treinados no MINDS-Libras quase não transferem para o V-Librasil.</p>
+
+<p>No sentido oposto, do português para Libras, o VLibras [6] é uma suíte de ferramentas desenvolvida pela UFPB em parceria com o governo federal, que traduz texto, áudio e vídeo para Libras e é usada em sites públicos. Ela é a base da resposta ao turista no Totem Aju.</p>
+
+<p>O Totem Aju difere desses trabalhos em três pontos: (i) o recorte é um vocabulário fechado de 26 sinais do domínio turístico, pensado para um totem; (ii) comparamos modelos clássicos e de baixo custo (K-NN, Random Forest e K-Means), com avaliação por sinalizador e análise de viés, em vez de redes recorrentes; e (iii) o desenho prevê o reconhecimento e a resposta em Libras na mesma interface, embora a integração ainda não esteja concluída. Como nossos experimentos usam dados sintéticos, os números deste artigo não são comparáveis aos dos trabalhos citados.</p>
+
+<p>As contribuições deste artigo são: (i) um <em>pipeline</em> de baixo custo, executável em CPU, de <em>landmarks</em> a classificação; (ii) um protocolo de avaliação agrupado por sinalizador, que evita o vazamento de dados entre treino e teste; e (iii) uma comparação de hiperparâmetros de três modelos, com análise de matrizes de confusão e de viés por sinalizador. O restante do artigo está organizado assim: a Seção 2 descreve a metodologia, com os dados e a avaliação; a Seção 3 descreve o sistema; a Seção 4 apresenta os resultados; a Seção 5 discute as limitações; a Seção 6 trata de ética; e a Seção 7 faz as considerações finais.</p>
+
+<!-- ======================= 2 ======================= -->
+<h2>Metodologia</h2>
+
+<p>Esta seção descreve como o trabalho foi conduzido. Ela trata do conjunto de dados, da representação de cada amostra, dos modelos comparados e do protocolo de avaliação. O conjunto usado nos experimentos é sintético e é apresentado junto com imagens para que o leitor possa conferir sua estrutura.</p>
+
+<h3>Dados e vocabulário</h3>
+
+<p>O vocabulário fechado tem 26 sinais, distribuídos em cinco grupos (Tabela 1). Os rótulos são identificadores estáveis, sem acento, gravados no manifesto de cada amostra; um rótulo nunca é renomeado depois que existem amostras com ele. A lista canônica fica no código-fonte do projeto.</p>
+
+<table class="wide">
+  <caption>Os 26 sinais do vocabulário, por grupo.</caption>
+  <thead><tr><th style="width:26%">Grupo</th><th>Sinais</th></tr></thead>
+  <tbody>
+    <tr><td>Controle da interação (6)</td><td>olá, obrigado, sim, não, ajuda, repetir</td></tr>
+    <tr><td>Perguntas (4)</td><td>onde, como chegar, quanto custa, que horas</td></tr>
+    <tr><td>Serviços (7)</td><td>banheiro, comer, água, hospital, polícia, dinheiro, hotel</td></tr>
+    <tr><td>Transporte (3)</td><td>ônibus, táxi, aeroporto</td></tr>
+    <tr><td>Pontos turísticos (6)</td><td>praia, orla, mercado, museu, igreja, centro</td></tr>
+  </tbody>
+</table>
+
+<p>Cada quadro de vídeo é convertido em um vetor de 225 valores. O MediaPipe Holistic devolve 21 pontos por mão e 33 pontos de pose, cada um com coordenadas (x, y, z), o que dá (2 × 21 + 33) × 3 = 225 valores por quadro. Uma mão não detectada é representada por zeros, acompanhada de um indicador booleano, e não por um valor nulo; assim, todo quadro tem o mesmo formato. Antes de entrar no classificador, cada mão passa por uma normalização geométrica em duas etapas: subtrai-se a posição do pulso, que passa a ser a origem (invariância à posição na imagem), e divide-se pela distância entre o pulso e a base do dedo médio (invariância ao tamanho aparente da mão, isto é, à distância até a câmera). A pose não é normalizada dessa forma, de propósito, porque a localização do sinal em relação ao corpo é um elemento distintivo da Libras. Essas duas propriedades são verificadas por testes unitários.</p>
+
+<p>Duas pessoas executam o mesmo sinal em durações diferentes, e o classificador exige tensores de formato fixo. Por isso, cada repetição é capturada por 2,5 s (cerca de 75 quadros a 30 fps) e reamostrada para exatamente 32 quadros por interpolação linear no eixo do tempo. Uma amostra é, portanto, uma matriz de 32 × 225 valores em ponto flutuante, com um rótulo do vocabulário e o identificador do sinalizador. Cada amostra é gravada em um arquivo NumPy e indexada em um manifesto em formato JSON Lines, que registra o sinal, o sinalizador, o caminho do arquivo, o número de quadros e a taxa de detecção, isto é, a fração de quadros em que alguma mão foi encontrada. O campo de sinalizador é obrigatório, porque sem ele a divisão de treino e teste por pessoa seria impossível. O manifesto é acrescido por linha, de modo que uma coleta interrompida perde no máximo a última amostra.</p>
+
+<p>A coleta real é feita pela ferramenta de linha de comando <code>totem-capture</code>, que valida o rótulo contra o vocabulário e avisa quando uma amostra tem baixa taxa de detecção. O protocolo prevê, no mínimo, 20 repetições por sinal e por sinalizador, o que dá 520 amostras por pessoa. Cabeça e tronco devem estar visíveis, com folga nas bordas para as mãos, e cada amostra é uma repetição do repouso ao repouso. Há variação deliberada de iluminação, distância, fundo e roupa entre sessões, porque o totem vai operar em condições variáveis. Os sinais são validados com o Dicionário da Língua Brasileira de Sinais do INES [9] e, se possível, revisados por intérprete de Libras. Só as coordenadas são gravadas, nunca imagens, e a pessoa é informada do uso dos dados. A pasta de dados não é versionada no git, porque os arquivos são grandes e podem conter dados pessoais.</p>
+
+<h3>Conjunto de desenvolvimento sintético</h3>
+
+<p>Esta entrega não inclui coleta com sinalizadores reais. Os experimentos usam um conjunto <strong>sintético</strong> de 832 amostras, correspondentes a 26 sinais × 4 sinalizadores simulados × 8 repetições, com nomes fictícios (alice, bruno, carla e diego). Os sinalizadores diferem em mão dominante e iluminação: alice, bruno e diego são destros e carla é canhota; a gravação de diego simula condição pior, com mais ruído e mais quadros sem mão detectada. Essa estrutura é proposital: ela permite testar o método, a divisão por pessoa, as métricas e os relatórios. Ela não diz nada sobre o reconhecimento de Libras real nem sobre o viés entre pessoas de verdade.</p>
+
+<p>A Figura 1 mostra a distribuição do conjunto. Cada sinalizador tem 208 amostras, o que mantém o conjunto balanceado. A taxa de detecção, à direita, concentra-se acima de 90% na maior parte das amostras, mas há uma cauda de amostras entre 60% e 80%, justamente as que simulam enquadramento ruim. Essa cauda é a principal fonte de ruído do conjunto.</p>
+
+<figure>
+  <img src="img/dataset-distribuicao.png" alt="Número de amostras por sinalizador e histograma da taxa de detecção" style="max-width:12.5cm">
+  <figcaption>Distribuição do conjunto sintético: amostras por sinalizador (esquerda) e taxa de detecção por amostra (direita). Diego está destacado por ser o sinalizador simulado em condição de iluminação fraca.</figcaption>
+</figure>
+
+<p>A Figura 2 mostra quatro amostras de sinais diferentes, todas do mesmo sinalizador (alice). Cada painel é uma matriz de 32 quadros (eixo vertical) por 225 atributos (eixo horizontal), com cores que indicam o valor normalizado. Não há um padrão visual que permita identificar o sinal a olho nu, o que é esperado para um vetor de coordenadas. As faixas horizontais de valor constante, presentes em alguns painéis, são quadros sem detecção de mão, que o gerador sintético simula e que o classificador precisa tolerar.</p>
+
+<figure>
+  <img src="img/dataset-amostras.png" alt="Mapas de calor de amostras dos sinais banheiro, praia, obrigado e táxi" style="max-width:12cm">
+  <figcaption>Quatro amostras do conjunto, uma por sinal (banheiro, praia, obrigado e táxi), do sinalizador alice. Eixo vertical: quadros (0 a 31); eixo horizontal: atributos (0 a 224); cor: valor normalizado.</figcaption>
+</figure>
+
+<h3>Modelos e atributos</h3>
+
+<p>Comparamos três modelos do scikit-learn [10]. O K-NN [11] classifica cada amostra por votos ponderados pela distância entre os vizinhos mais próximos; variamos o número de vizinhos <em>K</em> (1, 3, 5, 7, 11 e 15). O Random Forest [12] combina árvores de decisão com <em>class_weight</em> balanceado; variamos o número de árvores (10, 50, 100, 200 e 500). O K-Means [13] é um método não supervisionado; variamos o número de <em>clusters</em> (26, 52 e 104). Como ele não recebe rótulos, cada cluster recebe o sinal mais frequente entre as amostras de treino dele, apenas para permitir uma matriz de confusão comparável. Por isso o K-Means funciona como referência, e não como concorrente.</p>
+
+<p>Cada amostra de 32 × 225 é resumida pela média temporal, o que produz 225 atributos. A alternativa de achatar a janela inteira (7.200 atributos) está implementada no código, mas não foi usada nos experimentos reportados.</p>
+
+<h3>Protocolo de avaliação</h3>
+
+<p>A avaliação é <em>leave-one-signer-out</em>: em cada <em>fold</em>, um sinalizador inteiro fica fora do treino e é usado como teste. Isso impede que o modelo aprenda a reconhecer a pessoa em vez do sinal, o que aconteceria se as repetições de uma mesma pessoa caíssem nos dois conjuntos. Reportamos acurácia, precisão, revocação e F1 macro, como média e desvio padrão entre os <em>folds</em>, além da matriz de confusão somada sobre os <em>folds</em>. A semente aleatória é fixa (42), para que a varredura seja reproduzível. A varredura completa leva cerca de um minuto na máquina de desenvolvimento e gera, para cada configuração, as métricas, as matrizes de confusão e os gráficos usados na Seção 4.</p>
+
+<!-- ======================= 3 ======================= -->
+<h2>O sistema Totem Aju</h2>
+
+<p>Esta seção descreve o sistema no qual o classificador será inserido. Ela apresenta o totem como agente, a arquitetura em camadas e a interface que já funciona, com o menu por dedos e a resposta em Libras pelo VLibras. O classificador de sinais ainda não está integrado a essa interface; a integração é tratada como trabalho futuro.</p>
+
+<h3>O totem como agente</h3>
+
+<p>Seguindo Russell e Norvig [4], o totem é um agente que percebe o usuário pela câmera e pela tela de toque e age exibindo respostas. Pela classificação desses autores, o ambiente é parcialmente observável (oclusão das mãos), estocástico (o mesmo sinal varia entre pessoas), sequencial (o menu tem dois níveis), dinâmico, contínuo nas percepções e de agente único. Por isso, o totem é um agente reativo baseado em modelo, que mantém o nível atual do menu e o histórico recente de dedos. A Tabela 2 resume a descrição PEAS (desempenho, ambiente, atuadores e sensores).</p>
+
+<table class="wide">
+  <caption>Descrição PEAS do totem.</caption>
+  <thead><tr><th style="width:22%">Componente</th><th>Descrição</th></tr></thead>
+  <tbody>
+    <tr><td>Desempenho</td><td>Acerto na intenção do usuário, tempo até a resposta, número de escolhas erradas e correção da informação exibida.</td></tr>
+    <tr><td>Ambiente</td><td>Espaço público turístico, com iluminação e fundo variáveis e um turista surdo à frente do totem.</td></tr>
+    <tr><td>Atuadores</td><td>Tela com texto em português, avatar do VLibras e indicadores visuais de estado.</td></tr>
+    <tr><td>Sensores</td><td>Webcam (landmarks pelo MediaPipe) e tela sensível ao toque.</td></tr>
+  </tbody>
+</table>
+
+<h3>Arquitetura</h3>
+
+<p>A lógica de domínio depende de contratos (<em>Protocol</em> em Python), e não de bibliotecas concretas. O MediaPipe e o OpenCV ficam atrás de interfaces e são importados sob demanda, o que permite testar todo o <em>pipeline</em> com dublês sintéticos. Assim, a integração contínua roda lint, formatação e testes sem instalar essas bibliotecas. A Figura 3 mostra o fluxo completo, da câmera à resposta ao turista: a webcam alimenta o MediaPipe Holistic, os landmarks são normalizados e agrupados em janelas de 32 quadros, o classificador produz uma intenção, que é conferida em uma base curada, e a resposta é mostrada em texto e pelo VLibras.</p>
+
+<figure>
+  <div class="flow">
+    <span class="box">Webcam</span><span class="arrow">→</span>
+    <span class="box">MediaPipe Holistic</span><span class="arrow">→</span>
+    <span class="box">Normalização geométrica</span><span class="arrow">→</span>
+    <span class="box">Janela de 32 quadros</span><span class="arrow">→</span>
+    <span class="box">Classificador</span><span class="arrow">→</span>
+    <span class="box">Base curada</span><span class="arrow">→</span>
+    <span class="box">Texto + VLibras</span>
+  </div>
+  <figcaption>Fluxo do sistema, da câmera à resposta ao turista. O classificador ainda não está integrado à interface.</figcaption>
+</figure>
+
+<h3>Interface do totem</h3>
+
+<p>O protótipo web tem quatro categorias (Serviços, Transporte, Pontos turísticos e Perguntas), respostas curadas de Aracaju e o widget do VLibras. A navegação funciona por toque e, opcionalmente, pelo menu por dedos: a contagem de dedos, mantida parada por cerca de 1 segundo, escolhe a categoria e depois o assunto, e o punho fechado volta ao nível anterior. A Figura 4 mostra os dois lados da interface: à esquerda, a seleção de categoria pelo menu por dedos; à direita, a tela do totem com o avatar do VLibras.</p>
+
+<figure class="pair">
+  <img src="img/menu-dedos-categoria.png" alt="Menu por dedos na tela de categorias">
+  <img src="img/preview-vlibras.png" alt="Preview do totem com o avatar do VLibras">
+  <figcaption>Menu por dedos (esquerda) e tela do totem com o avatar do VLibras (direita).</figcaption>
+</figure>
+
+<p>O menu por dedos é uma abordagem baseada em conhecimento, e não em aprendizado: regras geométricas escritas pela equipe sobre os mesmos landmarks, sem treinamento. Essa escolha permite navegar o totem enquanto o classificador de sinais não está pronto. Ela também mostra a separação entre a visão computacional e a interface, já que o menu envia apenas o estado da contagem de dedos e a tela decide o que cada número significa no nível atual.</p>
+
+<!-- ======================= 4 ======================= -->
+<h2>Resultados</h2>
+
+<p>Esta seção apresenta os resultados da varredura de hiperparâmetros executada sobre o conjunto sintético descrito na Seção 2. Primeiro, comparamos a acurácia e o F1 macro de cada configuração (Tabela 3 e Figura 5). Em seguida, analisamos os erros nas matrizes de confusão (Tabela 4 e Figura 6). Por fim, examinamos o desempenho por sinalizador, que é a análise de viés (Tabela 5 e Figura 7). Todos os números vêm de uma única execução da varredura, com a semente 42 e divisão em quatro <em>folds</em>, e refletem o efeito dos hiperparâmetros, não o desempenho com Libras real.</p>
+
+<h3>Efeito dos hiperparâmetros</h3>
+
+<p>A Tabela 3 mostra a acurácia e o F1 macro de cada configuração, com média e desvio entre os quatro <em>folds</em>, além do tempo de execução. No K-NN, a acurácia sobe de 94,8% (K=1) para 98,1% (K=11), e cai ligeiramente para 97,8% com K=15. Mais vizinhos votando deixam o modelo mais estável, mas acima de K=11 o ganho desaparece. No Random Forest, 10 árvores dão 86,8% de acurácia, 50 árvores dão 92,7%, e 200 árvores chegam a 96,9%. Com 500 árvores, a acurácia permanece em 96,9%, mas o tempo sobe de 8,5 s para 21,6 s. Por isso, 200 árvores é o ponto de equilíbrio entre acurácia e custo. No K-Means, a acurácia cresce com o número de clusters (77,3% com 26, 78,0% com 52 e 90,1% com 104). O melhor valor, porém, não indica boa separação dos sinais: com 104 clusters, que correspondem a 26 sinais × 4 sinalizadores, o modelo tem espaço para memorizar cada sinal de cada pessoa.</p>
+
+<table>
+  <caption>Acurácia, F1 macro e tempo por configuração (média ± desvio entre os 4 <em>folds</em>, atributos de média temporal). As melhores configurações de cada modelo estão em negrito.</caption>
+  <thead><tr><th>Modelo</th><th>Parâmetro</th><th class="num">Acurácia</th><th class="num">F1 macro</th><th class="num">Tempo (s)</th></tr></thead>
+  <tbody>
+    <tr><td>K-NN</td><td>K = 1</td><td class="num">0,948 ± 0,017</td><td class="num">0,945 ± 0,019</td><td class="num">0,3</td></tr>
+    <tr><td>K-NN</td><td>K = 3</td><td class="num">0,964 ± 0,021</td><td class="num">0,962 ± 0,023</td><td class="num">0,3</td></tr>
+    <tr><td>K-NN</td><td>K = 5</td><td class="num">0,968 ± 0,024</td><td class="num">0,966 ± 0,026</td><td class="num">0,3</td></tr>
+    <tr><td>K-NN</td><td>K = 7</td><td class="num">0,976 ± 0,023</td><td class="num">0,975 ± 0,024</td><td class="num">0,3</td></tr>
+    <tr><td>K-NN</td><td><strong>K = 11</strong></td><td class="num"><strong>0,981 ± 0,012</strong></td><td class="num"><strong>0,980 ± 0,013</strong></td><td class="num">0,3</td></tr>
+    <tr><td>K-NN</td><td>K = 15</td><td class="num">0,978 ± 0,014</td><td class="num">0,978 ± 0,015</td><td class="num">0,3</td></tr>
+    <tr><td>Random Forest</td><td>10 árvores</td><td class="num">0,868 ± 0,044</td><td class="num">0,858 ± 0,048</td><td class="num">0,6</td></tr>
+    <tr><td>Random Forest</td><td>50 árvores</td><td class="num">0,927 ± 0,044</td><td class="num">0,922 ± 0,051</td><td class="num">2,1</td></tr>
+    <tr><td>Random Forest</td><td>100 árvores</td><td class="num">0,958 ± 0,022</td><td class="num">0,955 ± 0,026</td><td class="num">4,2</td></tr>
+    <tr><td>Random Forest</td><td><strong>200 árvores</strong></td><td class="num"><strong>0,969 ± 0,026</strong></td><td class="num"><strong>0,966 ± 0,029</strong></td><td class="num">8,5</td></tr>
+    <tr><td>Random Forest</td><td>500 árvores</td><td class="num">0,969 ± 0,025</td><td class="num">0,966 ± 0,028</td><td class="num">21,6</td></tr>
+    <tr><td>K-Means</td><td>26 clusters</td><td class="num">0,773 ± 0,006</td><td class="num">0,699 ± 0,012</td><td class="num">1,8</td></tr>
+    <tr><td>K-Means</td><td>52 clusters</td><td class="num">0,780 ± 0,014</td><td class="num">0,723 ± 0,019</td><td class="num">3,4</td></tr>
+    <tr><td>K-Means</td><td><strong>104 clusters</strong></td><td class="num"><strong>0,901 ± 0,021</strong></td><td class="num"><strong>0,886 ± 0,028</strong></td><td class="num">5,8</td></tr>
+  </tbody>
+</table>
+
+<figure>
+  <img src="img/resultados-comparacao.png" alt="Acurácia média por hiperparâmetro de cada modelo">
+  <figcaption>Acurácia média (com desvio entre sinalizadores) por hiperparâmetro, um painel por modelo, da varredura de 16/11/2026.</figcaption>
+</figure>
+
+<p>A Figura 5 mostra a mesma informação em forma gráfica, com um painel por modelo. A curva do K-NN é crescente e se estabiliza perto de K=11. A curva do Random Forest sobe até 200 árvores e depois fica plana, o que confirma que mais árvores não trazem ganho. A curva do K-Means tem a maior inclinação, mas parte de um patamar muito mais baixo. Em todos os modelos, o desvio entre sinalizadores é maior que a diferença entre configurações vizinhas na maioria dos casos, o que significa que pequenas diferenças na tabela devem ser lidas com cautela.</p>
+
+<h3>Matrizes de confusão</h3>
+
+<p>A Tabela 4 lista os pares de sinais mais confundidos em cada configuração, somados sobre os quatro <em>folds</em>. Com K=1, o K-NN confunde <em>praia</em> com <em>orla</em> 13 vezes, e também confunde <em>como chegar</em> com <em>onde</em> e <em>obrigado</em> com <em>sim</em>, 5 vezes cada. Com K=11, o erro entre <em>praia</em> e <em>orla</em> cai para 6 e os demais pares somem da lista. No Random Forest com 200 árvores, o par mais frequente é <em>onde</em> confundido com <em>como chegar</em> (7 vezes), seguido pelo erro no sentido contrário (5 vezes). No K-Means com 104 clusters, os erros mais frequentes são <em>como chegar</em> → <em>onde</em> e <em>obrigado</em> → <em>sim</em>, com 15 ocorrências cada.</p>
+
+<table>
+  <caption>Pares de sinais mais confundidos (verdadeiro → previsto, número de vezes), somados sobre os 4 <em>folds</em>.</caption>
+  <thead><tr><th style="width:30%">Configuração</th><th>Pares mais confundidos</th></tr></thead>
+  <tbody>
+    <tr><td>K-NN, K = 1</td><td>praia → orla (13); como chegar → onde (5); obrigado → sim (5); igreja → museu (4); ônibus → táxi (4)</td></tr>
+    <tr><td>K-NN, K = 11</td><td>praia → orla (6); sim → obrigado (3); como chegar → onde (2); onde → como chegar (2)</td></tr>
+    <tr><td>Random Forest, 200 árvores</td><td>onde → como chegar (7); como chegar → onde (5); ônibus → táxi (3); praia → orla (3)</td></tr>
+    <tr><td>K-Means, 104 clusters</td><td>como chegar → onde (15); obrigado → sim (15); onde → como chegar (10); táxi → ônibus (9)</td></tr>
+  </tbody>
+</table>
+
+<p>A Figura 6 mostra as matrizes de confusão das melhores configurações lado a lado. Em cada matriz, a linha é o sinal verdadeiro e a coluna é o sinal previsto, de modo que os erros estão fora da diagonal. A cor indica a fração de acertos de cada linha, e o número indica a contagem. A matriz do K-NN com K=11 é quase totalmente diagonal, com erros concentrados nos pares <em>praia</em>/<em>orla</em> e <em>sim</em>/<em>obrigado</em>. A do Random Forest com 200 árvores tem os erros mais espalhados entre os pares de perguntas, <em>onde</em> e <em>como chegar</em>, e de transporte, <em>ônibus</em> e <em>táxi</em>. A do K-Means com 104 clusters é a mais difusa das três, o que é coerente com sua acurácia menor.</p>
+
+<figure>
+  <img src="img/resultados-matrizes.png" alt="Matrizes de confusão das melhores configurações de cada modelo">
+  <figcaption>Matrizes de confusão das melhores configurações: K-NN (K=11), Random Forest (200 árvores) e K-Means (104 clusters). A cor é a fração da linha e o número é a contagem.</figcaption>
+</figure>
+
+<p>Esses pares parecidos foram criados de propósito no gerador sintético, para que a análise de erros tivesse o que mostrar. Por isso, os erros refletem a forma como os dados foram gerados, e não a semelhança real entre sinais de Libras. Com dados reais, a análise de matrizes deve ser refeita, e é provável que os pares confundidos sejam outros.</p>
+
+<h3>Viés por sinalizador</h3>
+
+<p>A Tabela 5 mostra a acurácia de cada sinalizador quando ele fica de fora do treino, na melhor configuração de cada modelo, mais a configuração K=1 do K-NN para comparação. A última coluna é a diferença entre o melhor e o pior sinalizador. Com K=1, o pior caso é diego, com 92,3%, e a diferença é de 4,3 pontos percentuais. Com K=11, a diferença cai para 3,4 pontos, e a acurácia de alice sobe para 99,5%. O Random Forest com 200 árvores é o modelo mais sensível à pessoa: a diferença é de 6,7 pontos, e diego novamente fica em último, com 92,8%. No K-Means, a ordem se inverte: diego é o melhor sinalizador (93,8%) e bruno o pior (88,5%). Isso mostra que o viés depende do modelo, e não é uma propriedade fixa dos dados.</p>
+
+<table>
+  <caption>Acurácia quando cada sinalizador fica de fora do treino, por configuração. A diferença é a distância entre o melhor e o pior sinalizador.</caption>
+  <thead><tr><th style="width:30%">Configuração</th><th class="num">alice</th><th class="num">bruno</th><th class="num">carla</th><th class="num">diego</th><th class="num">Diferença</th></tr></thead>
+  <tbody>
+    <tr><td>K-NN, K = 1</td><td class="num">0,966</td><td class="num">0,962</td><td class="num">0,942</td><td class="num">0,923</td><td class="num">0,043</td></tr>
+    <tr><td>K-NN, K = 11 (melhor)</td><td class="num">0,995</td><td class="num">0,986</td><td class="num">0,981</td><td class="num">0,962</td><td class="num">0,034</td></tr>
+    <tr><td>Random Forest, 200 árvores (melhor)</td><td class="num">0,995</td><td class="num">0,966</td><td class="num">0,986</td><td class="num">0,928</td><td class="num">0,067</td></tr>
+    <tr><td>K-Means, 104 clusters (melhor)</td><td class="num">0,894</td><td class="num">0,885</td><td class="num">0,889</td><td class="num">0,938</td><td class="num">0,053</td></tr>
+  </tbody>
+</table>
+
+<p>A Figura 7 mostra os mesmos valores em forma gráfica, um grupo de barras por sinalizador. Os atributos do sinalizador (mão dominante e iluminação) também foram agregados nos dados da varredura. Como cada grupo tem apenas um ou três sinalizadores, esses agrupamentos são descritivos: apontam para onde olhar, mas não provam diferença entre grupos. Por exemplo, o único sinalizador com iluminação fraca é diego, e ele é o pior sinalizador nos modelos supervisionados. Com quatro pessoas, essa coincidência não pode ser separada do efeito da própria gravação simulada.</p>
+
+<figure>
+  <img src="img/resultados-vies.png" alt="Acurácia por sinalizador deixado de fora do treino">
+  <figcaption>Acurácia por sinalizador deixado de fora do treino, na melhor configuração de cada modelo.</figcaption>
+</figure>
+
+<p>A análise por atributo do sinalizador, suportada pelo código por meio de um arquivo de metadados dos sinalizadores, depende de dados reais, com mais pessoas em cada grupo, e fica para trabalhos futuros.</p>
+
+<!-- ======================= 5 ======================= -->
+<h2>Discussão e limitações</h2>
+
+<p>Os resultados mostram que o método é viável sobre um vocabulário fechado: com a configuração adequada, os três modelos separam os 26 sinais do conjunto sintético, e a avaliação por pessoa torna visível o efeito de quem está sinalizando. A comparação também sugere uma escolha prática. O K-NN com K=11 teve a maior acurácia e um tempo de execução de 0,3 s, o mais baixo da varredura, enquanto o Random Forest com 200 árvores ficou próximo, mas com um tempo de treino e avaliação bem maior e maior sensibilidade à pessoa. O K-Means serve apenas como referência, já que sua melhor configuração depende de ter um cluster por sinal e por pessoa.</p>
+
+<p>A principal limitação é que os dados são sintéticos. Os números validam o método, mas não medem o reconhecimento de Libras real, e não devem ser comparados diretamente com os resultados de MINDS-Libras ou V-Librasil. Com apenas quatro sinalizadores, cada <em>fold</em> testa uma única pessoa, e o desvio entre <em>folds</em> é grande em relação às diferenças entre configurações vizinhas. Por isso, a conclusão sobre o melhor hiperparâmetro deve ser tomada como indicativa.</p>
+
+<p>Outra limitação é de escopo. O sistema reconhece sinais isolados de um vocabulário fechado, e não trata Libras contínua nem expressões não manuais, que carregam parte importante do sentido. Além disso, o classificador ainda não está integrado à interface: hoje, o totem é navegado por toque e pelo menu por dedos, e o reconhecimento de sinais é avaliado apenas offline. Por fim, nenhum teste com pessoas surdas ou intérpretes de Libras foi realizado, de modo que a utilidade percebida pelo público-alvo ainda não foi medida.</p>
+
+<!-- ======================= 6 ======================= -->
+<h2>Ética, terminologia e riscos</h2>
+
+<p>Seguindo as diretrizes de uso ético de IA da CAPES/MEC, tratamos os riscos principais do projeto. O <strong>viés do conjunto de dados</strong> é mitigado registrando o sinalizador em toda amostra e declarando a composição do conjunto como limitação. O <strong>vazamento de dados</strong> é evitado com a divisão por sinalizador. Para <strong>privacidade</strong>, os quadros são processados em memória e só os <em>landmarks</em> são persistidos, e apenas com consentimento. A <strong>exclusão de quem não sabe Libras</strong> é mitigada mantendo a navegação por toque e a resposta simultânea em texto e em Libras. Por fim, o risco de <strong>falsa sensação de acessibilidade</strong> é tratado declarando que o totem é um recurso complementar, de vocabulário limitado, que não substitui intérprete.</p>
+
+<p>Quanto à terminologia, o trabalho usa "pessoa surda" (e não "surdo-mudo"), "pessoa ouvinte" como oposto de surdo, e "língua de sinais" ou "Libras" (e não "linguagem de sinais"), porque Libras é uma língua com gramática própria. As respostas do totem vêm de uma base curada, com data de verificação, para evitar informações inventadas. Para informações que mudam com frequência, como preços e horários, o totem não informa valores e orienta o turista a confirmar no local.</p>
+
+<!-- ======================= 7 ======================= -->
+<h2>Considerações finais</h2>
+
+<p>Este trabalho apresentou o Totem Aju e um <em>pipeline</em> de reconhecimento de sinais de Libras executável em CPU, avaliado por sinalizador. A comparação de K-NN, Random Forest e K-Means mostrou como os hiperparâmetros afetam a acurácia, o custo e a estabilidade entre pessoas. O K-NN com K=11 e o Random Forest com 200 árvores atingiram acurácia acima de 96% no conjunto sintético, mas esse resultado valida o método e não mede o reconhecimento de Libras real.</p>
+
+<p>Os próximos passos, em ordem de prioridade, são coletar amostras com sinalizadores reais, seguindo o protocolo descrito na Seção 2, e importar o MINDS-Libras pelo mesmo pipeline; treinar um classificador temporal, como GRU ou CNN 1D, para comparar com os modelos clássicos; ligar o classificador ao totem pelo mesmo canal usado pelo menu por dedos; e validar o sistema com pessoas surdas ou intérpretes de Libras. A coleta com pessoas reais é o caminho crítico, porque sem amostras as demais etapas não começam.</p>
+
+<!-- ======================= IA ======================= -->
+<h2 class="unnumbered">Declaração de uso de IA generativa</h2>
+
+<p>Conforme as diretrizes da CAPES/MEC, a equipe declara que usou assistentes de IA generativa como apoio na codificação, na revisão de texto e na organização deste documento. A definição do problema, a modelagem, as decisões técnicas, a validação e a análise crítica são da equipe. Os números citados foram conferidos na saída da varredura de hiperparâmetros, e as referências de trabalhos relacionados foram conferidas em fontes públicas online.</p>
+
+<!-- ======================= REFERÊNCIAS ======================= -->
+<h2 class="unnumbered">Referências</h2>
+
+<ol class="refs">
+  <li>[1] BRASIL. Lei nº 10.436, de 24 de abril de 2002. Dispõe sobre a Língua Brasileira de Sinais – Libras.</li>
+  <li>[2] BRASIL. Decreto nº 5.626, de 22 de dezembro de 2005. Regulamenta a Lei nº 10.436/2002.</li>
+  <li>[3] BRASIL. Lei nº 13.146, de 6 de julho de 2015. Lei Brasileira de Inclusão da Pessoa com Deficiência.</li>
+  <li>[4] Russell, S. e Norvig, P. (2022). <em>Inteligência Artificial: uma abordagem moderna</em>. GEN LTC, Rio de Janeiro, 4ª edição.</li>
+  <li>[5] Lugaresi, C. et al. (2019). MediaPipe: A framework for building perception pipelines. <em>arXiv:1906.08172</em>.</li>
+  <li>[6] Costa, R. E. O. et al. (2019). Towards an open platform for machine translation of spoken languages into sign languages. <em>Machine Translation</em>, 33:315–348. DOI: 10.1007/s10590-019-09238-5.</li>
+  <li>[7] Rezende, T. M., Almeida, S. G. M. e Guimarães, F. G. (2021). Development and validation of a Brazilian sign language database for human gesture recognition. <em>Neural Computing and Applications</em>, 33(16):10449–10467. DOI: 10.1007/s00521-021-05802-4.</li>
+  <li>[8] Rodrigues, A. J. (2021). <em>V-LIBRASIL: uma base de dados com sinais na Língua Brasileira de Sinais (Libras)</em>. Dissertação (Mestrado em Ciência da Computação), Universidade Federal de Pernambuco, Recife. Base disponível em: libras.cin.ufpe.br.</li>
+  <li>[9] Lira, G. A. e Souza, T. A. F. <em>Dicionário da Língua Brasileira de Sinais</em>. Instituto Nacional de Educação de Surdos (INES) e Acessibilidade Brasil. Disponível em: dicionario.ines.gov.br. Acesso em: 6 dez. 2026.</li>
+  <li>[10] Pedregosa, F. et al. (2011). Scikit-learn: Machine learning in Python. <em>Journal of Machine Learning Research</em>, 12:2825–2830.</li>
+  <li>[11] Cover, T. e Hart, P. (1967). Nearest neighbor pattern classification. <em>IEEE Transactions on Information Theory</em>, 13(1):21–27.</li>
+  <li>[12] Breiman, L. (2001). Random forests. <em>Machine Learning</em>, 45(1):5–32.</li>
+  <li>[13] MacQueen, J. (1967). Some methods for classification and analysis of multivariate observations. In <em>Proceedings of the 5th Berkeley Symposium on Mathematical Statistics and Probability</em>, volume 1, pages 281–297.</li>
+  <li>[14] Prestes, W. P. (2024). <em>Um sistema de reconhecimento de sinais isolados de Libras utilizando MediaPipe Holistic e LSTM</em>. Trabalho de Conclusão de Curso (Bacharelado em Sistemas de Informação), Faculdade de Ciências, Universidade Estadual Paulista (UNESP), Bauru.</li>
+  <li>[15] Castro, T. e Calais, P. (2026). Uso de redes neurais BiLSTM com atenção para o reconhecimento automático de gestos isolados em Libras. <em>Revista Eletrônica de Iniciação Científica em Computação (REIC)</em>. DOI: 10.5753/reic.2026.8428.</li>
+  <li>[16] Barreto, G. T. (2025). <em>Aprendizado profundo para o reconhecimento de sinais isolados em Libras</em>. Monografia de Projeto Orientado em Computação (2025/2), Departamento de Ciência da Computação, Universidade Federal de Minas Gerais (UFMG).</li>
+</ol>
+
+</body>
+</html>
