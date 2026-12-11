@@ -70,8 +70,31 @@
 
   /* ---------- figuras e tabelas (legenda em 10 pt) ---------- */
   figure { margin: 8pt 0 10pt; text-align: center; break-inside: avoid; }
-  figure img { max-width: 100%; height: auto; }
-  figure.pair img { max-width: 48%; vertical-align: top; }
+  figure img {
+    display: block;
+    max-width: 100%;
+    width: 100%;
+    height: auto;
+    margin: 0 auto 6pt;
+  }
+  figure.stack img { max-width: 16cm; }
+  figure.stack img:last-of-type { margin-bottom: 0; }
+  figure.grid2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6pt;
+    align-items: start;
+    justify-items: center;
+  }
+  figure.grid2 img {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+  }
+  figure.grid2 figcaption {
+    grid-column: 1 / -1;
+    margin-top: 4pt;
+  }
   figcaption, caption {
     font-size: 10pt;
     font-weight: bold;
@@ -143,10 +166,10 @@
 
 <p>O recorte do problema é deliberado: um <strong>vocabulário fechado de 26 sinais</strong> do domínio turístico, em vez de Libras contínua e irrestrita, que é um problema de pesquisa em aberto. As contribuições deste artigo são: (i) um <em>pipeline</em> de baixo custo, executável em CPU, de landmarks a classificação; (ii) um protocolo de avaliação agrupado por sinalizador, que evita o vazamento de dados entre treino e teste; e (iii) uma comparação de hiperparâmetros de três modelos, com análise de matrizes de confusão e de viés por sinalizador.</p>
 
-<p>O restante do artigo está organizado assim: a Seção 2 trata da fundamentação e dos trabalhos relacionados; a Seção 3 descreve o sistema; a Seção 4, os dados; a Seção 5, a metodologia experimental; a Seção 6 apresenta os resultados; a Seção 7 discute as limitações; a Seção 8 trata de ética; e a Seção 9 conclui.</p>
+<p>O restante do artigo está organizado assim: a Seção 2 trata da fundamentação, incluindo os trabalhos relacionados; a Seção 3 apresenta a metodologia; a Seção 4, os dados; a Seção 5 descreve o sistema construído; a Seção 6 apresenta os resultados; a Seção 7 discute as limitações; a Seção 8 trata de ética; e a Seção 9 traz as considerações finais.</p>
 
 <!-- ======================= 2 ======================= -->
-<h2>Fundamentação e trabalhos relacionados</h2>
+<h2>Fundamentação</h2>
 
 <h3>Libras e acessibilidade comunicacional</h3>
 
@@ -167,11 +190,13 @@
 <p>O Totem Aju difere desses trabalhos em três pontos: (i) o recorte é um vocabulário fechado de 26 sinais do domínio turístico, pensado para um totem; (ii) comparamos modelos clássicos e de baixo custo (K-NN, Random Forest e K-Means), com avaliação por sinalizador e análise de viés, em vez de redes recorrentes; e (iii) o desenho prevê o reconhecimento e a resposta em Libras na mesma interface, embora a integração ainda não esteja concluída. Como nossos experimentos usam dados sintéticos, os números deste artigo não são comparáveis aos dos trabalhos citados.</p>
 
 <!-- ======================= 3 ======================= -->
-<h2>O sistema Totem Aju</h2>
+<h2>Metodologia</h2>
 
-<h3>O totem como agente</h3>
+<p>Esta seção fixa o problema (PEAS), o <em>pipeline</em> de landmarks à classificação, os modelos comparados e o protocolo de avaliação. A Seção 4 detalha os dados; a Seção 5, o sistema em que o classificador será inserido.</p>
 
-<p>Seguindo Russell e Norvig [4], o totem é um agente que percebe o usuário pela câmera e pela tela de toque e age exibindo respostas. O ambiente é parcialmente observável (oclusão das mãos), estocástico (o mesmo sinal varia entre pessoas), sequencial (o menu tem dois níveis), dinâmico, contínuo nas percepções e de agente único. Por isso, o totem é um agente reativo baseado em modelo, que mantém o nível atual do menu e o histórico recente de dedos.</p>
+<h3>Formulação do problema (PEAS)</h3>
+
+<p>Seguindo Russell e Norvig [4], o totem é um agente que percebe o usuário pela câmera e pela tela de toque e age exibindo respostas. Pela classificação desses autores, o ambiente é parcialmente observável (oclusão das mãos), estocástico (o mesmo sinal varia entre pessoas), sequencial (o menu tem dois níveis), dinâmico, contínuo nas percepções e de agente único. Por isso, o totem é um agente reativo baseado em modelo, que mantém o nível atual do menu e o histórico recente de dedos. A Tabela 1 resume a descrição PEAS.</p>
 
 <table class="wide">
   <caption>Descrição PEAS do totem.</caption>
@@ -184,9 +209,9 @@
   </tbody>
 </table>
 
-<h3>Arquitetura</h3>
+<h3>Pipeline de reconhecimento</h3>
 
-<p>A lógica de domínio depende de contratos (<em>Protocol</em> em Python), e não de bibliotecas concretas: o MediaPipe e o OpenCV ficam atrás de interfaces e são importados sob demanda. Isso permite testar todo o <em>pipeline</em> com dublês sintéticos, e a integração contínua roda lint, formatação e testes sem instalar essas bibliotecas.</p>
+<p>O método opera sobre coordenadas, não sobre pixels. O MediaPipe Holistic [5] devolve 21 pontos por mão e 33 de pose, cada um com (x,&nbsp;y,&nbsp;z), o que dá (2 × 21 + 33) × 3 = 225 valores por quadro. A sequência do <em>pipeline</em> é: webcam → MediaPipe Holistic → normalização geométrica → janela de 32 quadros → classificador → base curada → texto + VLibras.</p>
 
 <figure>
   <div class="flow">
@@ -198,23 +223,27 @@
     <span class="box">Base curada</span><span class="arrow">→</span>
     <span class="box">Texto + VLibras</span>
   </div>
-  <figcaption>Fluxo do sistema, da câmera à resposta ao turista.</figcaption>
+  <figcaption>Pipeline metodológico, da câmera à resposta ao turista.</figcaption>
 </figure>
 
-<h3>Interface do totem</h3>
+<p>Antes da classificação, cada mão é normalizada em duas etapas: subtrai-se a posição do pulso (origem local; invariância à posição na imagem) e divide-se pela distância entre o pulso e a base do dedo médio (invariância à escala aparente, isto é, à distância até a câmera). A pose do corpo não passa por essa normalização, de propósito, porque a localização do sinal em relação ao tronco é distintiva em Libras. Uma mão não detectada é representada por zeros, com um indicador booleano — nunca por valor nulo —, para todo quadro ter o mesmo formato. Essas propriedades são verificadas por testes unitários no repositório.</p>
 
-<p>O protótipo web tem categorias, respostas curadas de Aracaju e o widget do VLibras. A navegação funciona por toque e, opcionalmente, pelo menu por dedos: a contagem de dedos, mantida parada por cerca de 1 segundo, escolhe a categoria e o assunto, e o punho fechado volta ao nível anterior.</p>
+<p>Duas pessoas executam o mesmo sinal em durações diferentes, e o classificador exige tensor de formato fixo. Na coleta real, cada repetição é capturada por 2,5&nbsp;s (cerca de 75 quadros a 30&nbsp;fps) e reamostrada para exatamente 32 quadros por interpolação linear no tempo. Uma amostra é, portanto, uma matriz 32 × 225, com o rótulo do sinal e o identificador do sinalizador — este último obrigatório para a divisão por pessoa.</p>
 
-<figure class="pair">
-  <img src="img/menu-dedos-categoria.png" alt="Menu por dedos na tela de categorias">
-  <img src="img/preview-vlibras.png" alt="Preview do totem com o avatar do VLibras">
-  <figcaption>Menu por dedos (esquerda) e tela do totem com o avatar do VLibras (direita).</figcaption>
-</figure>
+<h3>Modelos e atributos</h3>
 
-<p>O classificador de sinais ainda não está integrado a essa interface. A integração é descrita como trabalho futuro na Seção 7.</p>
+<p>Comparamos três modelos do scikit-learn [10]. O K-NN [11] classifica por votos ponderados pela distância aos vizinhos mais próximos; variamos <em>K</em> ∈ {1, 3, 5, 7, 11, 15}. O Random Forest [12] combina árvores com <em>class_weight</em> balanceado; variamos o número de árvores ∈ {10, 50, 100, 200, 500}. O K-Means [13] é não supervisionado; variamos o número de <em>clusters</em> ∈ {26, 52, 104}. Como ele não recebe rótulos, cada cluster recebe o sinal mais frequente entre as amostras de treino dele, só para permitir matriz de confusão comparável. Por isso o K-Means é referência, e não concorrente dos classificadores supervisionados.</p>
+
+<p>Cada amostra 32 × 225 é resumida pela <strong>média temporal</strong>, o que produz 225 atributos. Essa escolha reduz dimensionalidade e suaviza tremor entre quadros, ao custo de descartar a ordem fina do movimento. A alternativa de achatar a janela inteira (7.200 atributos) está no código, mas não entrou nos experimentos reportados; fica como baseline para comparar, no futuro, com modelos temporais (GRU ou CNN 1D).</p>
+
+<h3>Protocolo de avaliação</h3>
+
+<p>A unidade independente de avaliação é a <strong>pessoa</strong>, não a amostra isolada. Usamos <em>leave-one-signer-out</em> (LOSO): em cada um dos quatro <em>folds</em>, um sinalizador inteiro fica fora do treino e serve de teste. Isso impede o vazamento em que repetições da mesma pessoa caem nos dois lados e o modelo aprende o estilo corporal em vez do sinal. Reportamos acurácia, precisão, revocação e F1 macro (média ± desvio entre os <em>folds</em>), a matriz de confusão somada e a acurácia por sinalizador deixado de fora. A semente é 42. A varredura de hiperparâmetros (<code>totem-sweep</code>) gera, para cada configuração, as métricas e os gráficos da Seção 6.</p>
 
 <!-- ======================= 4 ======================= -->
 <h2>Dados</h2>
+
+<p>Os experimentos deste artigo usam exclusivamente o <strong>conjunto sintético de desenvolvimento do Totem Aju</strong>, descrito na Seção 4.4. As bases públicas MINDS-Libras [7] e V-Librasil [8], citadas na Seção 2, servem apenas como referência em trabalhos relacionados e <strong>não</strong> foram usadas no treino nem na avaliação reportada aqui.</p>
 
 <h3>Vocabulário</h3>
 
@@ -234,35 +263,84 @@
 
 <h3>Representação e armazenamento</h3>
 
-<p>Cada quadro vira um vetor de 225 números depois da normalização geométrica: 75 pontos (21 de cada mão e 33 do corpo) com 3 coordenadas cada. Uma amostra é uma janela de 32 quadros, ou seja, uma matriz 32 × 225, salva em arquivo <code>.npy</code> e indexada em um manifesto JSON Lines com sinal, sinalizador, caminho, número de quadros e taxa de detecção.</p>
+<p>Cada quadro vira um vetor de 225 números depois da normalização geométrica: (2 × 21 + 33) × 3 = 225 valores (mãos esquerda e direita + pose). Uma amostra é uma janela de 32 quadros, isto é, uma matriz 32 × 225 em <code>float32</code>, salva em arquivo <code>.npy</code>. O índice fica em um manifesto JSON Lines; cada linha registra o sinal, o sinalizador, o caminho do arquivo, o número de quadros e a taxa de detecção (fração de quadros com mão encontrada). Exemplo de uma linha do manifesto:</p>
+
+<pre style="font-family:'Courier New',monospace;font-size:9.5pt;margin:4pt 0 8pt;white-space:pre-wrap;">{
+{"sign":"praia","signer":"alice","path":"samples/alice/praia_000.npy","n_frames":32,"detection_rate":0.97}
+</pre>
+
+<p>Para tornar concreto o conteúdo numérico, a Tabela 3 mostra os doze primeiros valores do quadro 0 de uma amostra sintética do sinal <em>praia</em> (sinalizador alice, semente 42). São coordenadas normalizadas de landmarks, não pixels de imagem.</p>
+
+<table class="wide">
+  <caption>Trecho de uma amostra sintética: quadro 0, atributos 0–11 (sinal <em>praia</em>, alice).</caption>
+  <thead><tr><th>Índices</th><th>Valores</th></tr></thead>
+  <tbody>
+    <tr><td>0–5</td><td>−0,849;&nbsp; 1,604;&nbsp; −1,790;&nbsp; 0,889;&nbsp; −0,857;&nbsp; 1,289</td></tr>
+    <tr><td>6–11</td><td>0,219;&nbsp; −1,439;&nbsp; −0,908;&nbsp; 0,132;&nbsp; −0,905;&nbsp; −0,842</td></tr>
+  </tbody>
+</table>
 
 <h3>Protocolo de coleta</h3>
 
-<p>A coleta usa a ferramenta <code>totem-capture</code>, que valida o rótulo e avisa quando a amostra tem baixa taxa de detecção. O protocolo, documentado no repositório, prevê 20 repetições por sinal e por pessoa, com variação deliberada de iluminação, distância e fundo, e com validação dos sinais no Dicionário do INES [9]. Só as coordenadas são gravadas, nunca imagens, e a pessoa é informada do uso dos dados.</p>
+<p>A coleta real usa a ferramenta <code>totem-capture</code>, que valida o rótulo e avisa quando a amostra tem baixa taxa de detecção. O protocolo, documentado no repositório, prevê 20 repetições por sinal e por pessoa, com variação deliberada de iluminação, distância e fundo, e com validação dos sinais no Dicionário do INES [9]. Só as coordenadas são gravadas, nunca imagens, e a pessoa é informada do uso dos dados.</p>
 
-<h3>Conjunto de desenvolvimento sintético</h3>
+<h3>Conjunto sintético de desenvolvimento do Totem Aju</h3>
 
-<p>Esta entrega não inclui coleta com sinalizadores reais. Os experimentos usam um conjunto <strong>sintético</strong> de 832 amostras (26 sinais × 4 sinalizadores simulados × 8 repetições), com pares de sinais parecidos e um sinalizador em condição pior. Ele valida o método (divisão por pessoa, métricas, relatórios), mas não diz nada sobre o reconhecimento de Libras real nem sobre viés entre pessoas.</p>
+<p>Esta entrega não inclui coleta com sinalizadores reais. O dataset usado nos experimentos é o <strong>conjunto sintético de desenvolvimento do Totem Aju</strong>, gerado pelo módulo <code>totem_aju.data.synthetic</code> do repositório. Ele tem 832 amostras (26 sinais × 4 sinalizadores simulados × 8 repetições). Os vetores <strong>não são Libras</strong>: imitam só o formato (32 × 225) e as dificuldades que o método precisa tolerar, para validar divisão por pessoa, métricas e relatórios — não o reconhecimento real.</p>
+
+<p>O gerador inclui de propósito: (i) <strong>pares de sinais parecidos</strong>, que compartilham cerca de 85% do protótipo (<em>praia</em>/<em>orla</em>, <em>onde</em>/<em>como_chegar</em>, <em>ônibus</em>/<em>táxi</em>, <em>sim</em>/<em>obrigado</em>, entre outros), para a matriz de confusão ter estrutura; (ii) <strong>estilo por pessoa</strong> (deslocamento, amplitude, velocidade); (iii) <strong>condição de gravação</strong> variável (ruído e quadros sem mão). A Tabela 4 resume os quatro sinalizadores fictícios.</p>
+
+<table class="wide">
+  <caption>Sinalizadores do conjunto sintético (atributos fictícios).</caption>
+  <thead>
+    <tr><th>Sinalizador</th><th>Mão dominante</th><th>Iluminação</th><th>Ruído</th><th>Dropout de mão</th><th>Amostras</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>alice</td><td>direita</td><td>boa</td><td>0,35</td><td>2%</td><td>208</td></tr>
+    <tr><td>bruno</td><td>direita</td><td>boa</td><td>0,40</td><td>5%</td><td>208</td></tr>
+    <tr><td>carla</td><td>esquerda</td><td>boa</td><td>0,40</td><td>5%</td><td>208</td></tr>
+    <tr><td>diego</td><td>direita</td><td>fraca</td><td>0,70</td><td>20%</td><td>208</td></tr>
+  </tbody>
+</table>
+
+<p>A Figura 3 mostra a distribuição: cada sinalizador tem 208 amostras (conjunto balanceado por pessoa). A taxa de detecção concentra-se acima de 90%, com uma cauda entre 60% e 80% nas amostras que simulam enquadramento ruim — principal fonte de ruído do conjunto. A Figura 4 mostra quatro amostras (banheiro, praia, obrigado e táxi) do sinalizador alice como mapas de calor 32 × 225. Não há padrão visual que permita ler o sinal a olho nu, o que é esperado para um vetor de coordenadas; faixas horizontais constantes correspondem a quadros sem detecção de mão.</p>
+
+<figure class="stack">
+  <img src="img/dataset-amostras-por-sinalizador.png" alt="Número de amostras por sinalizador">
+  <img src="img/dataset-taxa-deteccao.png" alt="Histograma da taxa de detecção por amostra">
+  <figcaption>Distribuição do conjunto sintético: amostras por sinalizador (acima) e taxa de detecção por amostra (abaixo). Diego está destacado por simular iluminação fraca.</figcaption>
+</figure>
+
+<figure class="stack">
+  <img src="img/dataset-amostras.png" alt="Mapas de calor de amostras dos sinais banheiro, praia, obrigado e táxi" style="max-width:16cm; width:auto;">
+  <figcaption>Quatro amostras sintéticas em grade 2×2 (banheiro e praia acima; obrigado e táxi abaixo), sinalizador alice. Eixo vertical: quadros 0–31; eixo horizontal: atributos 0–224; cor: valor normalizado.</figcaption>
+</figure>
 
 <!-- ======================= 5 ======================= -->
-<h2>Metodologia experimental</h2>
+<h2>O sistema Totem Aju</h2>
 
-<h3>Modelos</h3>
+<p>Esta seção descreve o sistema no qual o classificador será inserido: a arquitetura em camadas e a interface que já funciona (menu por dedos e resposta em Libras pelo VLibras). O classificador de sinais ainda não está ligado a essa interface; a integração fica como trabalho futuro.</p>
 
-<p>Comparamos três modelos do scikit-learn [10]: K-NN [11], com votos ponderados pela distância, em que variamos o número de vizinhos <em>K</em> (1, 3, 5, 7, 11 e 15); Random Forest [12], com <em>class_weight</em> balanceado, em que variamos o número de árvores (10, 50, 100, 200 e 500); e K-Means [13], em que variamos o número de clusters (26, 52 e 104). Como o K-Means não é supervisionado, cada cluster recebe o sinal mais frequente entre as amostras de treino dele, apenas para produzir uma matriz de confusão comparável. Ele serve como referência, e não como concorrente.</p>
+<h3>Arquitetura</h3>
 
-<h3>Atributos</h3>
+<p>A lógica de domínio depende de contratos (<em>Protocol</em> em Python), e não de bibliotecas concretas. O MediaPipe e o OpenCV ficam atrás de interfaces e são importados sob demanda, o que permite testar o <em>pipeline</em> com dublês sintéticos. Assim, a integração contínua roda lint, formatação e testes sem instalar essas bibliotecas. O fluxo de reconhecimento implementado é o da Seção 3.2.</p>
 
-<p>Cada amostra 32 × 225 é resumida pela média temporal (225 atributos). A alternativa de achatar a janela (7.200 atributos) está implementada no código, mas não foi usada nos experimentos reportados.</p>
+<h3>Interface do totem</h3>
 
-<h3>Protocolo de avaliação</h3>
+<p>O protótipo web tem categorias (Serviços, Transporte, Pontos turísticos e Perguntas), respostas curadas de Aracaju e o widget do VLibras. A navegação funciona por toque e, opcionalmente, pelo menu por dedos: a contagem de dedos, mantida parada por cerca de 1 segundo, escolhe a categoria e depois o assunto; o punho fechado volta ao nível anterior. O menu por dedos é baseado em regras geométricas sobre os mesmos landmarks, sem aprendizado — serve enquanto o classificador de sinais não está pronto.</p>
 
-<p>A avaliação é <em>leave-one-signer-out</em>: em cada <em>fold</em>, um sinalizador inteiro fica fora do treino e é usado como teste. Isso evita que o modelo aprenda a reconhecer a pessoa em vez do sinal. Reportamos acurácia, precisão, revocação e F1 macro (média e desvio padrão entre os <em>folds</em>), além da matriz de confusão somada. A semente é fixa (42) para reprodutibilidade.</p>
+<figure class="stack">
+  <img src="img/menu-dedos-categoria.png" alt="Menu por dedos na tela de categorias">
+  <img src="img/preview-vlibras.png" alt="Preview do totem com o avatar do VLibras">
+  <figcaption>Menu por dedos (acima) e tela do totem com o avatar do VLibras (abaixo).</figcaption>
+</figure>
+
+<p>O classificador de sinais ainda não está integrado a essa interface. A integração é descrita como trabalho futuro na Seção 7.</p>
 
 <!-- ======================= 6 ======================= -->
 <h2>Resultados</h2>
 
-<p>Todos os números desta seção vêm do conjunto sintético descrito na Seção 4.4. Eles mostram o efeito dos hiperparâmetros, mas não o desempenho em Libras real.</p>
+<p>Todos os números desta seção vêm do conjunto sintético de desenvolvimento do Totem Aju descrito na Seção 4.4. Eles mostram o efeito dos hiperparâmetros, mas não o desempenho em Libras real.</p>
 
 <h3>Efeito dos hiperparâmetros</h3>
 
@@ -289,9 +367,11 @@
 
 <p>No K-NN, a acurácia sobe de 93,0% (K=1) para 99,3% (K=15): mais vizinhos votando deixam o modelo mais estável. No Random Forest, 10 árvores dão 92,3%, e a partir de 50 árvores a acurácia satura em 100%; 500 árvores levaram cerca de 62 s contra 7 s de 50 árvores, sem ganho. No K-Means, a acurácia cresce com o número de clusters (58,7%, 81,7% e 100%). Com 104 clusters (26 sinais × 4 sinalizadores), há espaço para memorizar cada sinal de cada pessoa, então o 100% não indica boa separação dos sinais.</p>
 
-<figure>
-  <img src="img/comparacao.png" alt="Acurácia por hiperparâmetro de cada modelo">
-  <figcaption>Acurácia (média ± desvio entre sinalizadores) por hiperparâmetro, um painel por modelo.</figcaption>
+<figure class="stack">
+  <img src="img/comparacao-knn.png" alt="Acurácia do K-NN por hiperparâmetro">
+  <img src="img/comparacao-rf.png" alt="Acurácia do Random Forest por hiperparâmetro">
+  <img src="img/comparacao-kmeans.png" alt="Acurácia do K-Means por hiperparâmetro">
+  <figcaption>Acurácia (média ± desvio entre sinalizadores) por hiperparâmetro: K-NN, Random Forest e K-Means (de cima para baixo).</figcaption>
 </figure>
 
 <h3>Matriz de confusão</h3>
@@ -299,12 +379,12 @@
 <p>As Figuras 4 e 5 mostram a matriz de confusão do K-NN com K=1 e com K=15, somada sobre os 4 <em>folds</em> (cada sinal tem 32 amostras). Com K=1, os erros se espalham por vários sinais, e os mais frequentes são aeroporto → ônibus (6 vezes), repetir → ônibus (4) e água → ônibus (3). Com K=15, restam poucos erros, concentrados em <em>quanto custa</em> (3 confusões com igreja). O Random Forest com 50 árvores e o K-Means com 104 clusters não têm nenhuma confusão, e suas matrizes são puramente diagonais; as matrizes de todas as configurações são geradas pela própria varredura. Como o conjunto é sintético, esses erros refletem a forma como os dados foram gerados (ruído e quadros sem mão detectada), e não a semelhança entre sinais reais de Libras.</p>
 
 <figure>
-  <img src="img/matriz_knn_k1.png" alt="Matriz de confusão do K-NN com K=1" style="max-width:11.5cm">
+  <img src="img/matriz_knn_k1.png" alt="Matriz de confusão do K-NN com K=1" style="max-width:14cm; width:auto;">
   <figcaption>Matriz de confusão do K-NN com K=1 (acurácia 0,930). Os rótulos são os identificadores dos sinais.</figcaption>
 </figure>
 
 <figure>
-  <img src="img/matriz_knn_k15.png" alt="Matriz de confusão do K-NN com K=15" style="max-width:11.5cm">
+  <img src="img/matriz_knn_k15.png" alt="Matriz de confusão do K-NN com K=15" style="max-width:14cm; width:auto;">
   <figcaption>Matriz de confusão do K-NN com K=15, a melhor configuração desse modelo (acurácia 0,993).</figcaption>
 </figure>
 
@@ -312,7 +392,7 @@
 
 <p>Quando cada pessoa fica fora do treino, o desempenho varia. Com K-NN e K=1, a pior acurácia é a de alice (81,7%); com K=15, a pior é a de diego (97,1%). O Random Forest com 50 árvores acerta 100% para todos. A diferença entre o melhor e o pior sinalizador cai de 18,3 pontos percentuais (K=1) para 2,9 (K=15). Vale lembrar que o gerador sintético simula diego em condição de gravação pior (mais ruído e mais quadros sem mão detectada), justamente para a análise de viés ter o que mostrar. Por isso, esta análise demonstra o método, e não prova a existência de viés real.</p>
 
-<figure>
+<figure class="stack">
   <img src="img/vies_por_sinalizador.png" alt="Acurácia por sinalizador deixado de fora do treino">
   <figcaption>Acurácia por sinalizador deixado de fora do treino, na melhor configuração de cada modelo.</figcaption>
 </figure>
@@ -336,7 +416,7 @@
 <p>Seguindo as diretrizes de uso ético de IA da CAPES/MEC, tratamos os riscos principais. O <strong>viés do conjunto de dados</strong> é mitigado registrando o sinalizador em toda amostra e declarando a composição do conjunto como limitação. O <strong>vazamento de dados</strong> é evitado com a divisão por sinalizador. Para <strong>privacidade</strong>, os quadros são processados em memória e só os <em>landmarks</em> são persistidos, com consentimento. A <strong>exclusão de quem não sabe Libras</strong> é mitigada mantendo a navegação por toque e a resposta simultânea em texto e em Libras. Por fim, o risco de <strong>falsa sensação de acessibilidade</strong> é tratado declarando que o totem é um recurso complementar, de vocabulário limitado, que não substitui intérprete. As respostas vêm de uma base curada, com data de verificação, para evitar informações inventadas.</p>
 
 <!-- ======================= 9 ======================= -->
-<h2>Conclusão e trabalhos futuros</h2>
+<h2>Considerações finais</h2>
 
 <p>Este trabalho apresentou o Totem Aju e um <em>pipeline</em> de reconhecimento de sinais de Libras em CPU, avaliado por sinalizador. A comparação de K-NN, Random Forest e K-Means mostrou como os hiperparâmetros afetam a acurácia e a estabilidade entre pessoas. Os próximos passos são coletar dados com sinalizadores reais, ligar o classificador ao totem, explorar um modelo temporal (GRU ou CNN 1D) e validar o sistema com pessoas surdas ou intérpretes de Libras.</p>
 
